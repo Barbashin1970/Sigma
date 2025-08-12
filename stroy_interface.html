@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Сигма‑строй – управление строительством</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin:0; padding:0; background:#f7f7f7; color:#333; }
+        header { background:#6a1b9a; color:#fff; padding:20px; text-align:center; }
+        h1 { margin:0; font-size:22px; }
+        .container { max-width:1200px; margin:0 auto; padding:20px; }
+        .section { background:#fff; padding:20px; margin-bottom:20px; border-radius:4px; box-shadow:0 2px 4px rgba(0,0,0,0.1); }
+        label { display:block; margin-top:10px; font-weight:bold; }
+        input[type="text"], input[type="number"], select, textarea { width:100%; padding:8px; border:1px solid #ccc; border-radius:4px; margin-top:5px; }
+        textarea { resize:vertical; }
+        .btn { padding:8px 12px; border:none; border-radius:4px; cursor:pointer; background:#6a1b9a; color:#fff; font-size:14px; margin-top:10px; }
+        table { width:100%; border-collapse:collapse; margin-top:10px; }
+        th, td { border:1px solid #ddd; padding:8px; }
+        th { background:#f1f1f1; }
+        .small-text { font-size:12px; color:#555; }
+        .modal { position:fixed; top:0; left:0; right:0; bottom:0; background:rgba(0,0,0,0.5); display:none; align-items:center; justify-content:center; }
+        .modal-content { background:#fff; padding:20px; border-radius:4px; max-width:600px; width:90%; max-height:80%; overflow-y:auto; }
+        .top-btn { padding:6px 10px; border:none; border-radius:4px; cursor:pointer; font-size:12px; margin-left:8px; }
+        .top-btn.home { background:#0277bd; color:#fff; }
+        .top-btn.logout { background:#c62828; color:#fff; }
+    </style>
+</head>
+<body>
+<header>
+    <h1>Сигма‑строй: управление цифровыми регламентами</h1>
+    <div id="topBar" style="margin-top:10px;"></div>
+</header>
+<div class="container">
+    <div class="section">
+        <p class="small-text">
+            Этот демонстрационный интерфейс показывает, как платформа «Сигма‑строй» превращает статические
+            строительные регламенты и договоры в машино-исполняемые цифровые двойники. Вы можете создать
+            цифровой регламент, загрузить его d0sl‑описание, проверить соответствие требованиям ГОСТ/СНиП
+            и сформировать KPI‑отчёт по проекту. Система основана на семантическом ядре (RDF + d0sl) и
+            интегрируется с BIM, 1C, Primavera и IoT‑датчиками в соответствии с уставом проекта.
+        </p>
+    </div>
+    <!-- Форма создания/редактирования регламента -->
+    <div class="section">
+        <h2>Создание / редактирование цифрового регламента</h2>
+        <label for="regType">Тип</label>
+        <select id="regType">
+            <option value="Регламент">Регламент</option>
+            <option value="Договор">Договор</option>
+        </select>
+        <label for="regName">Название</label>
+        <input type="text" id="regName" placeholder="Например, Регламент контроля качества бетона">
+        <label for="regVersion">Версия</label>
+        <input type="text" id="regVersion" placeholder="1.0">
+        <label for="regDesc">Краткое описание</label>
+        <textarea id="regDesc" rows="3" placeholder="Описание назначения и применимости регламента"></textarea>
+        <label for="regDSL">d0sl‑код (логика регламента)</label>
+        <textarea id="regDSL" rows="6" placeholder="Введите или вставьте d0sl‑правила"></textarea>
+        <button class="btn" onclick="loadStroySample()">Заполнить пример d0sl</button>
+        <button class="btn" onclick="saveRegulation()">Сохранить регламент</button>
+        <button class="btn" onclick="clearRegForm()">Очистить форму</button>
+    </div>
+    <!-- Список регламентов -->
+    <div class="section">
+        <h2>Список цифровых регламентов</h2>
+        <table>
+            <thead>
+            <tr><th>Название</th><th>Тип</th><th>Версия</th><th>Состояние</th><th>Действия</th></tr>
+            </thead>
+            <tbody id="regsBody"></tbody>
+        </table>
+    </div>
+    <!-- Модуль проверки соответствия и KPI -->
+    <div class="section">
+        <h2>Проверка соответствия и KPI</h2>
+        <p class="small-text">Выберите регламент, чтобы проверить соответствие его требований и рассчитать основные показатели.</p>
+        <div id="complianceSection" style="display:none;">
+            <h3>Проверка регламента <span id="compRegName"></span></h3>
+            <label for="compResult">Результат проверки соответствия</label>
+            <textarea id="compResult" rows="4" placeholder="Опишите результаты проверки и выявленные отклонения"></textarea>
+            <label for="compScore">Процент соответствия (%)</label>
+            <input type="number" id="compScore" min="0" max="100" placeholder="0-100">
+            <button class="btn" onclick="saveCompliance()">Сохранить результаты</button>
+            <button class="btn" onclick="closeCompliance()">Закрыть</button>
+        </div>
+        <div id="kpiSection" style="margin-top:20px;">
+            <h3>KPI и сводная информация</h3>
+            <p id="kpiInfo">Создайте несколько регламентов и проведите проверки, чтобы увидеть KPI.</p>
+        </div>
+    </div>
+</div>
+<!-- Модальное окно подтверждения удаления -->
+<div class="modal" id="stroyConfirmModal">
+    <div class="modal-content">
+        <p id="stroyConfirmText"></p>
+        <button class="btn" onclick="confirmRegDelete()">Удалить</button>
+        <button class="btn" onclick="closeModal()">Отмена</button>
+    </div>
+</div>
+<script>
+// Авторизация и верхняя панель
+function populateTopBar() {
+    const topBar = document.getElementById('topBar');
+    const user = JSON.parse(localStorage.getItem('sigmaUser') || '{}');
+    if (!user || !user.name) {
+        window.location.href = 'index.html';
+        return;
+    }
+    // Имя организации может храниться как org или organization
+    const org = user.org || user.organization || '';
+    // Преобразуем код среды в человекочитаемый вид
+    let envLabel = '';
+    if (user.env === 'development') {
+        envLabel = 'Среда разработки';
+    } else if (user.env === 'execution') {
+        envLabel = 'Среда исполнения';
+    } else {
+        envLabel = user.env || '';
+    }
+    let html = '';
+    html += `<span>Пользователь: ${user.name} (${org}) – ${envLabel}</span>`;
+    html += '<button class="top-btn home" onclick="goHome()">На главную</button>';
+    html += '<button class="top-btn logout" onclick="logout()">Выйти</button>';
+    topBar.innerHTML = html;
+}
+function goHome() { window.location.href = 'sigma_mvp_interface.html'; }
+function logout() { localStorage.removeItem('sigmaUser'); window.location.href = 'index.html'; }
+// Работа с регламентами
+function loadRegs() { return JSON.parse(localStorage.getItem('stroyRegs') || '[]'); }
+function saveRegs(regs) { localStorage.setItem('stroyRegs', JSON.stringify(regs)); }
+function renderRegs() {
+    const regs = loadRegs();
+    const body = document.getElementById('regsBody');
+    body.innerHTML = '';
+    regs.forEach((reg, idx) => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td>${reg.name}</td><td>${reg.type}</td><td>${reg.version}</td><td>${reg.compliance && reg.compliance.score !== undefined ? reg.compliance.score + '%' : '—'}</td>` +
+            `<td><button class='btn' onclick='editReg(${idx})'>Редактировать</button>` +
+            `<button class='btn' onclick='openCompliance(${idx})'>Проверка</button>` +
+            `<button class='btn' onclick='showRegDelete(${idx})'>Удалить</button></td>`;
+        body.appendChild(tr);
+    });
+    updateKpi();
+}
+function saveRegulation() {
+    const type = document.getElementById('regType').value;
+    const name = document.getElementById('regName').value.trim();
+    const version = document.getElementById('regVersion').value.trim();
+    const desc = document.getElementById('regDesc').value.trim();
+    const code = document.getElementById('regDSL').value.trim();
+    if (!name) { alert('Укажите название регламента.'); return; }
+    const regs = loadRegs();
+    if (window.editRegIndex !== undefined) {
+        const existing = regs[window.editRegIndex];
+        regs[window.editRegIndex] = { ...existing, type, name, version, desc, code };
+        window.editRegIndex = undefined;
+    } else {
+        regs.push({ type, name, version, desc, code, compliance: {} });
+    }
+    saveRegs(regs);
+    renderRegs();
+    clearRegForm();
+}
+function clearRegForm() {
+    document.getElementById('regType').value = 'Регламент';
+    document.getElementById('regName').value = '';
+    document.getElementById('regVersion').value = '';
+    document.getElementById('regDesc').value = '';
+    document.getElementById('regDSL').value = '';
+    window.editRegIndex = undefined;
+}
+function editReg(idx) {
+    const reg = loadRegs()[idx];
+    document.getElementById('regType').value = reg.type;
+    document.getElementById('regName').value = reg.name;
+    document.getElementById('regVersion').value = reg.version;
+    document.getElementById('regDesc').value = reg.desc;
+    document.getElementById('regDSL').value = reg.code;
+    window.editRegIndex = idx;
+    document.getElementById('complianceSection').style.display = 'none';
+}
+function showRegDelete(idx) {
+    window.deleteRegIndex = idx;
+    document.getElementById('stroyConfirmText').textContent = 'Удалить выбранный регламент?';
+    document.getElementById('stroyConfirmModal').style.display = 'flex';
+}
+function confirmRegDelete() {
+    const regs = loadRegs();
+    regs.splice(window.deleteRegIndex, 1);
+    saveRegs(regs);
+    renderRegs();
+    closeModal();
+}
+function closeModal() { document.getElementById('stroyConfirmModal').style.display = 'none'; }
+// Compliance check
+function openCompliance(idx) {
+    const reg = loadRegs()[idx];
+    window.compIndex = idx;
+    document.getElementById('compRegName').textContent = reg.name;
+    document.getElementById('compResult').value = reg.compliance.results || '';
+    document.getElementById('compScore').value = reg.compliance.score !== undefined ? reg.compliance.score : '';
+    document.getElementById('complianceSection').style.display = 'block';
+}
+function saveCompliance() {
+    const regs = loadRegs();
+    const idx = window.compIndex;
+    regs[idx].compliance = {
+        results: document.getElementById('compResult').value.trim(),
+        score: parseFloat(document.getElementById('compScore').value) || 0
+    };
+    saveRegs(regs);
+    renderRegs();
+    document.getElementById('complianceSection').style.display = 'none';
+}
+function closeCompliance() {
+    document.getElementById('complianceSection').style.display = 'none';
+}
+// KPI summary
+function updateKpi() {
+    const regs = loadRegs();
+    if (regs.length === 0) {
+        document.getElementById('kpiInfo').textContent = 'Нет регламентов для расчёта KPI.';
+        return;
+    }
+    let checked = 0;
+    let totalScore = 0;
+    regs.forEach(r => {
+        if (r.compliance && r.compliance.score !== undefined) {
+            checked++;
+            totalScore += r.compliance.score;
+        }
+    });
+    const avg = checked ? (totalScore / checked).toFixed(1) : 0;
+    document.getElementById('kpiInfo').innerHTML = `Всего регламентов: ${regs.length}. Проверено: ${checked}. Средний процент соответствия: ${avg}%`;
+}
+// Sample d0sl template for construction regulation
+function loadStroySample() {
+    document.getElementById('regName').value = 'Regulation_Check_Concrete_Quality';
+    document.getElementById('regVersion').value = '1.0';
+    document.getElementById('regDesc').value = 'Пример цифрового регламента: проверка качества бетонной смеси при строительстве.';
+    document.getElementById('regDSL').value = `model ConcreteQualityCheck def\n  use QualityDSL from sandbox.construction.QualityDSL\n  use MailDSL from sandbox.a_model.MailDSL\n\n  def start() means\n    check all\n      var quality = QualityDSL.get_mix_quality()\n      if quality < 0.9 then\n        MailDSL.send_email('quality@site.com', 'Низкое качество бетона', 'Качество бетонной смеси ниже нормы')\n      end\n    end\n  end def\nend ConcreteQualityCheck`;
+}
+// Initialize
+document.addEventListener('DOMContentLoaded', () => {
+    populateTopBar();
+    renderRegs();
+});
+</script>
+</body>
+</html>

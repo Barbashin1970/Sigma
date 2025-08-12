@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>MVP интерфейс фреймворка «Сигма»</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: #f7f7f7;
+            color: #333;
+        }
+        header {
+            background-color: #2e7d32;
+            color: #fff;
+            padding: 20px;
+            text-align: center;
+        }
+        h1 {
+            margin: 0;
+            font-size: 26px;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        .section {
+            background: #fff;
+            padding: 20px;
+            margin-bottom: 20px;
+            border-radius: 4px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .section h2 {
+            margin-top: 0;
+        }
+        label {
+            font-weight: bold;
+            display: block;
+            margin-bottom: 5px;
+        }
+        select {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            margin-bottom: 15px;
+            font-size: 14px;
+        }
+        .detail-block {
+            margin-top: 10px;
+        }
+        .detail-block h3 {
+            margin: 10px 0 5px;
+            color: #2e7d32;
+        }
+        .detail-block ul {
+            padding-left: 20px;
+            list-style: disc;
+            margin-top: 5px;
+        }
+        .detail-block ul li {
+            margin-bottom: 4px;
+        }
+        .entity-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+            background: #fff;
+        }
+        .entity-table th, .entity-table td {
+            border: 1px solid #ddd;
+            padding: 8px;
+        }
+        .entity-table th {
+            background-color: #f1f1f1;
+        }
+        .btn {
+            padding: 8px 12px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            background-color: #2e7d32;
+            color: white;
+            margin-top: 10px;
+            font-size: 14px;
+        }
+
+        /* Кнопки в верхней панели (главная/выход) */
+        .top-btn {
+            padding: 6px 10px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+            margin-left: 8px;
+        }
+        .top-btn.home { background-color: #0277bd; color: #fff; }
+        .top-btn.logout { background-color: #c62828; color: #fff; }
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: default;
+        }
+        .small-text {
+            font-size: 12px;
+            color: #555;
+        }
+        @media (min-width: 768px) {
+            .grid {
+                display: flex;
+                gap: 20px;
+            }
+            .grid > div {
+                flex: 1;
+            }
+        }
+    </style>
+</head>
+<body>
+<header>
+    <h1>MVP интерфейс фреймворка «Сигма»</h1>
+    <div id="userGreeting" style="margin-top:5px; font-size:14px;"></div>
+    <div id="topControls" style="margin-top:10px;"></div>
+</header>
+<div class="container">
+    <div class="section">
+        <p class="small-text">
+            В соответствии с документацией фреймворка «Сигма» среда разработки предназначена для создания цифровых
+            двойников, правил и форм; в ней аналитики пишут правила на d0sl, формы SHACL и тесты, а разработчики
+            создают коннекторы. Управленческие сущности фреймворка включают задачи, инциденты, витрины,
+            отчёты и KPI/индексы. Доменные модули «Сигмы» (проекты) обладают собственными интеграционными условиями —
+            например, АРХИ связан с регламентами и строительным контролем, а КАППА — с оценкой доверенности ИИ-моделей.
+        </p>
+    </div>
+
+    <!-- Навигация по ключевым разделам MVP -->
+    <div class="section">
+        <h2>Разделы MVP</h2>
+        <p class="small-text">Ниже представлены ключевые разделы MVP, соответствующие этапам построения цифровых двойников: импорт данных, управление цифровыми объектами и поиск/отчётность. Вы можете открыть любой раздел для демонстрации полного цикла, описанного в документации.</p>
+        <div style="display:flex; gap:15px; flex-wrap:wrap; margin-top:10px;">
+            <button class="btn" id="btnDataImport" onclick="openPage('data_import.html')">Импорт данных</button>
+            <button class="btn" id="btnDigitalObjects" onclick="openPage('digital_objects.html')">Цифровые объекты</button>
+            <button class="btn" id="btnSearchReports" onclick="openPage('search_reports.html')">Поиск и отчёты</button>
+        </div>
+    </div>
+
+    <div class="grid section">
+        <div>
+            <label for="roleSelect">Выберите роль пользователя:</label>
+            <select id="roleSelect">
+                <option value="">— выберите роль —</option>
+            </select>
+            <div id="roleDetails" class="detail-block"></div>
+        </div>
+        <div>
+            <label for="projectSelect">Выберите проект (доменный модуль):</label>
+            <select id="projectSelect">
+                <option value="">— выберите проект —</option>
+            </select>
+            <div id="projectDetails" class="detail-block"></div>
+        </div>
+    </div>
+
+    <div class="section" id="entitiesSection" style="display:none;">
+        <h2>Управленческие сущности</h2>
+        <div id="entitiesContent">
+            <!-- динамически наполняется -->
+        </div>
+    </div>
+</div>
+
+<script>
+    // Определение ролей и их возможностей
+    const roles = {
+        analyst: {
+            name: 'Аналитик/онтолог',
+            description: 'Автор онтологий, d0sl‑правил, SHACL‑форм. Пишет правила на d0sl, формы SHACL, тесты.',
+            actions: ['Создание онтологий', 'Редактирование d0sl правил', 'Создание форм SHACL'],
+            linkEditor: true
+        },
+        expert: {
+            name: 'Эксперт домена',
+            description: 'Валидирует логику и отчёты, подтверждает корректность моделей и правил.',
+            actions: ['Просмотр отчётов', 'Подтверждение корректности логики'],
+            linkEditor: false
+        },
+        developer: {
+            name: 'Разработчик/интегратор',
+            description: 'Разрабатывает коннекторы, API и тесты, обеспечивает интеграцию внешних источников.',
+            actions: ['Создание d0sl‑коннекторов', 'Разработка API', 'Запуск тестов'],
+            linkEditor: false
+        },
+        operator: {
+            name: 'Оператор/диспетчер',
+            description: 'Работает с витринами, управляет инцидентами и задачами.',
+            actions: ['Просмотр витрин/панелей', 'Обработка инцидентов', 'Назначение задач'],
+            linkEditor: false
+        },
+        leader: {
+            name: 'Руководитель',
+            description: 'Анализирует отчётность и KPI/индексы для принятия решений.',
+            actions: ['Просмотр отчётов', 'Анализ KPI/индексов'],
+            linkEditor: false
+        },
+        devops: {
+            name: 'DevOps/админ',
+            description: 'Управляет доступами, деплоем и мониторингом.',
+            actions: ['Настройка доступа', 'Мониторинг сервисов', 'Обновление версий'],
+            linkEditor: false
+        }
+    };
+
+    // Определение проектов и их интеграций
+    const projects = {
+        gorodom: {
+            name: 'ГОРОД‑ОМ‑ИИ',
+            description: 'Экомониторинг: приём сенсорных рядов/событий, формирование карт превышений и задач реагирования',
+            integration: ['Приём данных от сенсоров (IoT)', 'Событийная обработка и картирование превышений', 'Интеграция с XAI-витринами'],
+            sampleTasks: ['Создать задачу на устранение превышения загрязнения', 'Сформировать карту рисков'],
+        },
+        heatnet: {
+            name: 'Цифровая теплосеть',
+            description: 'Топология, телеметрия и прогнозы состояния участков сети; сравнение «расчёт ↔ факт», акты',
+            integration: ['Подключение телеметрии (SCADA)', 'Модели прогнозирования состояния', 'Сравнение расчетных и фактических данных'],
+            sampleTasks: ['Сравнить расчётные и фактические параметры участка', 'Сформировать акт о состоянии оборудования'],
+        },
+        video: {
+            name: 'Видеодетекция',
+            description: 'Обработка RTSP/архивов, генерация событий безопасности/транспорта, контроль статуса локаций',
+            integration: ['Подключение видеопотоков и архивов', 'Модели видеодетекции событий', 'Отображение статусов на карте'],
+            sampleTasks: ['Рассмотреть событие безопасности', 'Актуализировать статус локации'],
+        },
+        fiber: {
+            name: 'Оптоволоконные датчики (DAS/DTS)',
+            description: 'Анализ вибраций и температур; извлечение и классификация событий',
+            integration: ['Сбор данных от DAS/DTS датчиков', 'Алгоритмы извлечения и классификации событий', 'Передача данных в цифровые двойники'],
+            sampleTasks: ['Проанализировать аномальную вибрацию', 'Классифицировать температуру'],
+        },
+        arhi: {
+            name: 'АРХИ',
+            description: 'Регламенты/чек‑листы и стройконтроль; индексы соответствия, уведомления по срокам/нарушениям',
+            integration: ['Интеграция с BIM/ERP/PPM/ЭДО', 'Исполняющая среда регламентов (ESDP) на d0sl', 'Шлюз событий (NATS, API Gateway)', 'Дашборды и чат‑бот (RASA)'],
+            sampleTasks: ['Проверить соответствие регламенту', 'Отправить уведомление о нарушении срока'],
+        },
+        genome: {
+            name: 'Умный геном',
+            description: 'Аналитика здоровья и экспозиций; карты риска, рекомендации, агрегаты для медицинских организаций',
+            integration: ['Импорт медицинских данных', 'Модели оценки риска и рекомендаций', 'Дашборды для медорганизаций'],
+            sampleTasks: ['Построить карту риска для пациента', 'Сгенерировать персональную рекомендацию'],
+        },
+        kappa: {
+            name: 'КАППА',
+            description: 'Доверенность моделей: оценка и статус применения ИИ‑моделей (отчёты качества, разрешения/ограничения)',
+            integration: ['Система управления моделями', 'Аудит применения моделей', 'Формирование отчётов качества'],
+            sampleTasks: ['Провести аудит модели', 'Подготовить отчёт о качестве модели'],
+        },
+        sppr: {
+            name: 'Муниципальная СППР',
+            description: 'Ситуационный центр на базе витрин/событий/задач с возможностью сквозных сценариев реагирования',
+            integration: ['Интеграция с городскими информационными системами', 'Сценарии реагирования на события', 'Объединённая витрина для операторов'],
+            sampleTasks: ['Создать сквозной сценарий реагирования', 'Отобразить оперативную сводку'],
+        },
+        // Проект для подготовки к отопительному периоду (ПОП)
+        pop: {
+            name: 'ПОП (Подготовка к отопительному периоду)',
+            description: 'Создание и контроль планов ПОП, оценочные листы, индекс готовности и управление рисками',
+            integration: [
+                'Интеграция с базами данных муниципалитетов, ТСО и ЭО',
+                'Получение данных по прошлым отопительным периодам и режимным параметрам',
+                'Публикация планов и отчётов на сайте муниципалитета',
+                'Связь с системами государственного энергетического надзора'
+            ],
+            sampleTasks: [
+                'Создать или скорректировать план ПОП',
+                'Заполнить оценочный лист и рассчитать индекс готовности',
+                'Контролировать выполнение задач и предоставление документов'
+            ],
+        },
+        // Сигма‑строй: управление строительством
+        stroy: {
+            name: 'Сигма‑строй',
+            description: 'Семантическая платформа управления строительством: цифровые регламенты, интеграция BIM/1C/Primavera/IoT, контроль соответствия',
+            integration: [
+                'Интеграция с BIM, 1C, Primavera и IoT‑датчиками',
+                'Проверка соответствия ГОСТ/СНиП по цифровым регламентам',
+                'Открытый API и ETL‑коннекторы',
+                'Генерация KPI‑отчётов для руководителей проектов'
+            ],
+            sampleTasks: [
+                'Загрузить регламент и создать цифровой двойник',
+                'Проверить соответствие работ стандартам',
+                'Сформировать KPI‑отчёт по ходу строительства'
+            ],
+        }
+        ,
+        // Платформа АРХИ: управление строительными проектами и регламентами
+        arhi: {
+            name: 'Платформа АРХИ',
+            description: 'Прототип платформы управления строительными проектами и регламентами: цифровые регламенты, управление объектами, планами и задачами, интеграция с чат‑ботом и базой объектов',
+            integration: [
+                'ESDP/d0sl для машинно‑исполняемых регламентов',
+                'PostgreSQL база объектов для хранения компаний, подразделений, планов и задач',
+                'NATS JetStream / Redmine для маршрутизации событий и задач',
+                'Telegram‑бот на aiogram для взаимодействия с пользователями'
+            ],
+            sampleTasks: [
+                'Создать компанию, подразделение и объект',
+                'Добавить план и задачи для проекта',
+                'Создать цифровой регламент и выполнить проверку',
+                'Получить статистику по статусам задач и диалог с ботом'
+            ],
+        }
+    };
+
+    // Управленческие сущности (статичное описание)
+    const entityDefinitions = [
+        {
+            name: 'Задачи',
+            description: 'Формализованные действия с исполнителем, сроком и статусом; создаются по правилам d0sl/событиям',
+            key: 'tasks'
+        },
+        {
+            name: 'Инциденты',
+            description: 'Зарегистрированные отклонения или события, требующие реакции; инициируют задачи',
+            key: 'incidents'
+        },
+        {
+            name: 'Витрины/панели',
+            description: 'Визуальные интерфейсы (карта, дашборд, список задач, карточки ЦД) для ролей',
+            key: 'dashboards'
+        },
+        {
+            name: 'Отчёты',
+            description: 'Документы (PDF/DOCX/XLSX) с показателями, объяснениями и ссылками на источники',
+            key: 'reports'
+        },
+        {
+            name: 'KPI/индексы',
+            description: 'Агрегированные метрики, отражающие эффективность, полноту данных и риски',
+            key: 'kpis'
+        }
+    ];
+
+    // Sample data for demonstration
+    const sampleData = {
+        tasks: [],
+        incidents: [],
+        dashboards: [],
+        reports: [],
+        kpis: []
+    };
+
+    // populate role select
+    const roleSelect = document.getElementById('roleSelect');
+    Object.keys(roles).forEach(key => {
+        const opt = document.createElement('option');
+        opt.value = key;
+        opt.textContent = roles[key].name;
+        roleSelect.appendChild(opt);
+    });
+
+    // populate project select
+    const projectSelect = document.getElementById('projectSelect');
+    Object.keys(projects).forEach(key => {
+        const opt = document.createElement('option');
+        opt.value = key;
+        opt.textContent = projects[key].name;
+        projectSelect.appendChild(opt);
+    });
+
+    // display role details
+    roleSelect.addEventListener('change', () => {
+        const val = roleSelect.value;
+        const container = document.getElementById('roleDetails');
+        container.innerHTML = '';
+        if (!val) {
+            updateEntitiesVisibility();
+            return;
+        }
+        const role = roles[val];
+        const title = document.createElement('h3');
+        title.textContent = role.name;
+        container.appendChild(title);
+        const p = document.createElement('p');
+        p.textContent = role.description;
+        container.appendChild(p);
+        const ul = document.createElement('ul');
+        role.actions.forEach(item => {
+            const li = document.createElement('li');
+            li.textContent = item;
+            ul.appendChild(li);
+        });
+        container.appendChild(ul);
+        if (role.linkEditor) {
+            const btn = document.createElement('button');
+            btn.className = 'btn';
+            btn.textContent = 'Открыть редактор d0sl правил';
+            btn.onclick = () => {
+                window.open('d0sl_interface.html', '_blank');
+            };
+            container.appendChild(btn);
+        }
+        updateEntitiesVisibility();
+    });
+
+    // display project details
+    projectSelect.addEventListener('change', () => {
+        const val = projectSelect.value;
+        const container = document.getElementById('projectDetails');
+        container.innerHTML = '';
+        if (!val) {
+            updateEntitiesVisibility();
+            return;
+        }
+        const project = projects[val];
+        const title = document.createElement('h3');
+        title.textContent = project.name;
+        container.appendChild(title);
+        const p = document.createElement('p');
+        p.textContent = project.description;
+        container.appendChild(p);
+        const subtitle = document.createElement('h4');
+        subtitle.textContent = 'Интеграционные условия:';
+        container.appendChild(subtitle);
+        const ul = document.createElement('ul');
+        project.integration.forEach(item => {
+            const li = document.createElement('li');
+            li.textContent = item;
+            ul.appendChild(li);
+        });
+        container.appendChild(ul);
+        updateEntitiesVisibility();
+    });
+
+    function updateEntitiesVisibility() {
+        const roleVal = roleSelect.value;
+        const projectVal = projectSelect.value;
+        const section = document.getElementById('entitiesSection');
+        if (roleVal && projectVal) {
+            section.style.display = 'block';
+            renderEntities(roleVal, projectVal);
+        } else {
+            section.style.display = 'none';
+        }
+    }
+
+    // Render management entities with sample tasks for selected project
+    function renderEntities(roleKey, projectKey) {
+        const container = document.getElementById('entitiesContent');
+        container.innerHTML = '';
+        // Create a table for tasks, incidents, etc.
+        entityDefinitions.forEach(entity => {
+            const entityDiv = document.createElement('div');
+            const h3 = document.createElement('h3');
+            h3.textContent = entity.name;
+            entityDiv.appendChild(h3);
+            const p = document.createElement('p');
+            p.textContent = entity.description;
+            entityDiv.appendChild(p);
+            // For tasks and incidents, show sample tasks from project
+            if (entity.key === 'tasks' || entity.key === 'incidents') {
+                const list = document.createElement('ul');
+                // Use sample tasks from project for tasks; for incidents reuse tasks with different label
+                const samples = projects[projectKey].sampleTasks;
+                samples.forEach(s => {
+                    const li = document.createElement('li');
+                    li.textContent = (entity.key === 'incidents' ? 'Инцидент: ' : 'Задача: ') + s;
+                    list.appendChild(li);
+                });
+                entityDiv.appendChild(list);
+            } else if (entity.key === 'dashboards') {
+                const info = document.createElement('p');
+                info.textContent = 'Пример: карта/дашборд для проекта ' + projects[projectKey].name + ', отображающая ключевые показатели и события.';
+                entityDiv.appendChild(info);
+            } else if (entity.key === 'reports') {
+                const info = document.createElement('p');
+                info.textContent = 'Пример: отчёт по проекту ' + projects[projectKey].name + ' с показателями и объяснениями.';
+                entityDiv.appendChild(info);
+            } else if (entity.key === 'kpis') {
+                const info = document.createElement('p');
+                info.textContent = 'Пример: KPI для проекта ' + projects[projectKey].name + ' — эффективность, полнота данных, профиль рисков.';
+                entityDiv.appendChild(info);
+            }
+            container.appendChild(entityDiv);
+        });
+
+        // Если выбран руководитель, добавить кнопку перехода на дашборд
+        if (roleKey === 'leader') {
+            const dashboardDiv = document.createElement('div');
+            dashboardDiv.style.marginTop = '20px';
+            const btn = document.createElement('button');
+            btn.className = 'btn';
+            btn.textContent = 'Открыть дашборд руководителя';
+            btn.onclick = () => {
+                window.open('leader_dashboard.html', '_blank');
+            };
+            dashboardDiv.appendChild(btn);
+            container.appendChild(dashboardDiv);
+        }
+        // Если выбран проект ПОП, добавить кнопку перехода в интерфейс ПОП
+        if (projectKey === 'pop') {
+            const popDiv = document.createElement('div');
+            popDiv.style.marginTop = '20px';
+            const btnPop = document.createElement('button');
+            btnPop.className = 'btn';
+            btnPop.textContent = 'Открыть интерфейс ПОП';
+            btnPop.onclick = () => {
+                window.open('pop_interface.html', '_blank');
+            };
+            popDiv.appendChild(btnPop);
+            container.appendChild(popDiv);
+        }
+        // Если выбран проект Сигма‑строй, добавить кнопку перехода в интерфейс строительства
+        if (projectKey === 'stroy') {
+            const sDiv = document.createElement('div');
+            sDiv.style.marginTop = '20px';
+            const btnStroy = document.createElement('button');
+            btnStroy.className = 'btn';
+            btnStroy.textContent = 'Открыть интерфейс Сигма‑строй';
+            btnStroy.onclick = () => {
+                window.open('stroy_interface.html', '_blank');
+            };
+            sDiv.appendChild(btnStroy);
+            container.appendChild(sDiv);
+        }
+        // Если выбран проект Платформа АРХИ, добавить кнопку перехода в интерфейс АРХИ
+        if (projectKey === 'arhi') {
+            const aDiv = document.createElement('div');
+            aDiv.style.marginTop = '20px';
+            const btnArhi = document.createElement('button');
+            btnArhi.className = 'btn';
+            btnArhi.textContent = 'Открыть интерфейс Платформа АРХИ';
+            btnArhi.onclick = () => {
+                window.open('arhi_interface.html', '_blank');
+            };
+            aDiv.appendChild(btnArhi);
+            container.appendChild(aDiv);
+        }
+
+        // Если выбран проект Видеодетекция, добавить кнопку перехода в интерфейс видеодетекции
+        if (projectKey === 'video') {
+            const vDiv = document.createElement('div');
+            vDiv.style.marginTop = '20px';
+            const btnVideo = document.createElement('button');
+            btnVideo.className = 'btn';
+            btnVideo.textContent = 'Открыть интерфейс Видеодетекция';
+            btnVideo.onclick = () => {
+                window.open('video_detection_interface.html', '_blank');
+            };
+            vDiv.appendChild(btnVideo);
+            container.appendChild(vDiv);
+        }
+    }
+
+    // функция открытия других разделов MVP
+    function openPage(page) {
+        window.open(page, '_blank');
+    }
+
+    // Отобразить приветствие и управление, проверить авторизацию
+    document.addEventListener('DOMContentLoaded', () => {
+        const greetingDiv = document.getElementById('userGreeting');
+        const topCtrls = document.getElementById('topControls');
+        const userStr = localStorage.getItem('sigmaUser');
+        if (!userStr) {
+            // Не авторизован – перенаправить на страницу входа
+            window.location.href = 'index.html';
+            return;
+        }
+        try {
+            const user = JSON.parse(userStr);
+            const env = user.env || 'development';
+            const envLabel = env === 'development' ? 'Среда разработки' : 'Среда исполнения';
+            greetingDiv.textContent = 'Пользователь: ' + user.name + ' (' + user.org + '), ' + envLabel;
+            // Верхние кнопки: на главную и выход
+            topCtrls.innerHTML = '';
+            const homeBtn = document.createElement('button');
+            homeBtn.textContent = 'На главную';
+            homeBtn.className = 'top-btn home';
+            homeBtn.onclick = () => { window.location.href = 'sigma_mvp_interface.html'; };
+            const logoutBtn = document.createElement('button');
+            logoutBtn.textContent = 'Выйти';
+            logoutBtn.className = 'top-btn logout';
+            logoutBtn.onclick = () => {
+                localStorage.removeItem('sigmaUser');
+                window.location.href = 'index.html';
+            };
+            topCtrls.appendChild(homeBtn);
+            topCtrls.appendChild(logoutBtn);
+
+            // Если выбрана среда исполнения, скрываем разделы, предназначенные для разработки
+            if (env === 'execution') {
+                const btnImport = document.getElementById('btnDataImport');
+                const btnObjects = document.getElementById('btnDigitalObjects');
+                if (btnImport) btnImport.style.display = 'none';
+                if (btnObjects) btnObjects.style.display = 'none';
+            }
+        } catch (e) {
+            console.error(e);
+        }
+    });
+</script>
+</body>
+</html>

@@ -1,0 +1,742 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Платформа АРХИ – демонстрация прототипа</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin:0; padding:0; background:#f7f7f7; color:#333; }
+        header { background:#3949ab; color:#fff; padding:20px; text-align:center; }
+        h1 { margin:0; font-size:22px; }
+        .container { max-width:1200px; margin:0 auto; padding:20px; }
+        .section { background:#fff; padding:20px; margin-bottom:20px; border-radius:4px; box-shadow:0 2px 4px rgba(0,0,0,0.1); }
+        h2 { margin-top:0; color:#3949ab; }
+        label { display:block; margin-top:10px; font-weight:bold; }
+        input[type="text"], input[type="date"], input[type="number"], select, textarea { width:100%; padding:8px; border:1px solid #ccc; border-radius:4px; margin-top:5px; }
+        textarea { resize:vertical; }
+        .btn { padding:8px 12px; border:none; border-radius:4px; cursor:pointer; background:#3949ab; color:#fff; font-size:14px; margin-top:10px; }
+        table { width:100%; border-collapse:collapse; margin-top:10px; }
+        th, td { border:1px solid #ddd; padding:8px; }
+        th { background:#f1f1f1; }
+        .top-btn { padding:6px 10px; border:none; border-radius:4px; cursor:pointer; font-size:12px; margin-left:8px; }
+        .top-btn.home { background:#0277bd; color:#fff; }
+        .top-btn.logout { background:#c62828; color:#fff; }
+        .small-text { font-size:12px; color:#555; }
+        .chat-box { border:1px solid #ccc; border-radius:4px; padding:10px; height:200px; overflow-y:auto; background:#fafafa; }
+        .chat-input { display:flex; margin-top:10px; }
+        .chat-input input { flex:1; padding:8px; border:1px solid #ccc; border-radius:4px 0 0 4px; }
+        .chat-input button { border:none; padding:8px 12px; background:#3949ab; color:#fff; border-radius:0 4px 4px 0; cursor:pointer; }
+    </style>
+</head>
+<body>
+<header>
+    <h1>Платформа АРХИ: управление регламентами, объектами и задачами</h1>
+    <div id="topBar" style="margin-top:10px;"></div>
+</header>
+<div class="container">
+    <div class="section">
+        <p class="small-text">Эта страница демонстрирует основные компоненты платформы АРХИ: модуль цифровых
+            регламентов (ESDP/d0sl), веб‑приложение управления объектами и задачами, интеграцию с чат‑ботом и
+            подсчёт KPI. В рамках прототипа вы можете создавать объекты, планы и задачи, формировать регламенты,
+            моделировать простые диалоги с ботом и видеть агрегированную статистику.</p>
+    </div>
+    <!-- Управление объектами -->
+    <div class="section">
+        <h2>Управление объектами</h2>
+        <label for="objName">Название объекта</label>
+        <input type="text" id="objName" placeholder="Например, Учебный корпус" />
+        <label for="objType">Тип объекта</label>
+        <select id="objType">
+            <option value="Компания">Компания</option>
+            <option value="Подразделение">Подразделение</option>
+            <option value="Объект">Объект</option>
+        </select>
+        <label for="objDesc">Описание</label>
+        <textarea id="objDesc" rows="2" placeholder="Описание или примечание"></textarea>
+        <button class="btn" onclick="saveObject()">Сохранить объект</button>
+        <button class="btn" onclick="clearObjectForm()">Очистить</button>
+        <h3>Список объектов</h3>
+        <table>
+            <thead><tr><th>Название</th><th>Тип</th><th>Описание</th><th>Действия</th></tr></thead>
+            <tbody id="objectsBody"></tbody>
+        </table>
+    </div>
+    <!-- Управление планами -->
+    <div class="section">
+        <h2>Планы</h2>
+        <label for="planName">Название плана</label>
+        <input type="text" id="planName" placeholder="Например, План строительства корпуса" />
+        <label for="planStart">Дата начала</label>
+        <input type="date" id="planStart" />
+        <label for="planEnd">Дата окончания</label>
+        <input type="date" id="planEnd" />
+        <button class="btn" onclick="savePlan()">Сохранить план</button>
+        <button class="btn" onclick="clearPlanForm()">Очистить</button>
+        <h3>Список планов</h3>
+        <table>
+            <thead><tr><th>Название</th><th>Начало</th><th>Окончание</th><th>Действия</th></tr></thead>
+            <tbody id="plansBody"></tbody>
+        </table>
+    </div>
+    <!-- Управление задачами -->
+    <div class="section">
+        <h2>Задачи</h2>
+        <label for="taskName">Название задачи</label>
+        <input type="text" id="taskName" placeholder="Например, Заливка фундамента" />
+        <label for="taskPlan">План</label>
+        <select id="taskPlan"></select>
+        <label for="taskObj">Объект</label>
+        <select id="taskObj"></select>
+        <label for="taskStart">Дата начала</label>
+        <input type="date" id="taskStart" />
+        <label for="taskEnd">Дата окончания</label>
+        <input type="date" id="taskEnd" />
+        <label for="taskStatus">Статус</label>
+        <select id="taskStatus">
+            <option value="Запланирована">Запланирована</option>
+            <option value="В процессе">В процессе</option>
+            <option value="Завершена">Завершена</option>
+            <option value="Просрочена">Просрочена</option>
+        </select>
+        <button class="btn" onclick="saveTask()">Сохранить задачу</button>
+        <button class="btn" onclick="clearTaskForm()">Очистить</button>
+        <h3>Список задач</h3>
+        <table>
+            <thead><tr><th>Название</th><th>План</th><th>Объект</th><th>Начало</th><th>Конец</th><th>Статус</th><th>Действия</th></tr></thead>
+            <tbody id="tasksBody"></tbody>
+        </table>
+    </div>
+    <!-- Цифровые регламенты -->
+    <div class="section">
+        <h2>Цифровые регламенты (d0sl)</h2>
+        <label for="regType">Тип</label>
+        <select id="regType">
+            <option value="Регламент">Регламент</option>
+            <option value="Договор">Договор</option>
+        </select>
+        <!-- выбор шаблона d0sl -->
+        <label for="regTemplate">Шаблон d0sl (опционально)</label>
+        <select id="regTemplate" onchange="applyRegTemplate()">
+            <option value="">— не выбрано —</option>
+            <option value="task_control">Контроль статусов задач</option>
+            <option value="plan_of_works">График работ (PlanOfWorks)</option>
+            <option value="resource_availability">Проверка доступности ресурса</option>
+            <option value="resource_search">Поиск ресурса по свойствам</option>
+            <option value="condition_violation">Нарушение условий (ConditionViolation)</option>
+            <option value="resource_shortage">Недостаток ресурсов (ResourceShortage)</option>
+            <option value="deadline_violation">Нарушение сроков (DeadlineViolation)</option>
+            <option value="budget_overrun">Превышение бюджета (BudgetOverrun)</option>
+            <option value="weather_impact">Погодные условия (WeatherImpact)</option>
+        </select>
+        <label for="regName">Название</label>
+        <input type="text" id="regName" placeholder="Например, Контроль состояния работ" />
+        <label for="regVersion">Версия</label>
+        <input type="text" id="regVersion" placeholder="1.0" />
+        <label for="regDesc">Краткое описание</label>
+        <textarea id="regDesc" rows="2" placeholder="Описание назначения"></textarea>
+        <label for="regDSL">d0sl‑код</label>
+        <textarea id="regDSL" rows="8" placeholder="Введите d0sl‑правила"></textarea>
+        <button class="btn" onclick="saveReg()">Сохранить регламент</button>
+        <button class="btn" onclick="clearRegForm()">Очистить форму</button>
+        <h3>Список регламентов</h3>
+        <table>
+            <thead><tr><th>Название</th><th>Тип</th><th>Версия</th><th>Действия</th></tr></thead>
+            <tbody id="regsBody"></tbody>
+        </table>
+    </div>
+    <!-- Чат-бот -->
+    <div class="section">
+        <h2>Диалог с чат‑ботом</h2>
+        <div class="chat-box" id="chatBox"></div>
+        <div class="chat-input">
+            <input type="text" id="chatInput" placeholder="Введите сообщение..." />
+            <button onclick="sendMessage()">Отправить</button>
+        </div>
+    </div>
+
+    <!-- Проверка доступности ресурса -->
+    <div class="section">
+        <h2>Проверка доступности ресурса</h2>
+        <p class="small-text">Демонстрирует алгоритм проверки, описанный в отчёте: пользователь вводит параметры запроса, система возвращает произвольный ответ. В реальной системе данные берутся из базы резервов.</p>
+        <label for="checkResource">Ресурс</label>
+        <input type="text" id="checkResource" placeholder="Например, Погрузчик" />
+        <label for="checkObject">Объект</label>
+        <input type="text" id="checkObject" placeholder="Имя объекта" />
+        <label for="checkWork">Работа</label>
+        <input type="text" id="checkWork" placeholder="Тип работ" />
+        <label for="checkStart">Дата и время начала</label>
+        <input type="datetime-local" id="checkStart" />
+        <label for="checkEnd">Дата и время окончания</label>
+        <input type="datetime-local" id="checkEnd" />
+        <button class="btn" onclick="checkAvailability()">Проверить доступность</button>
+        <div id="availabilityResult" class="small-text" style="margin-top:8px;"></div>
+    </div>
+
+    <!-- Поиск ресурса -->
+    <div class="section">
+        <h2>Поиск ресурса по свойствам</h2>
+        <p class="small-text">Поиск ресурсов по параметрам и определение свободных интервалов. В примере используются демонстрационные данные.</p>
+        <label for="searchStart">Дата и время начала</label>
+        <input type="datetime-local" id="searchStart" />
+        <label for="searchEnd">Дата и время окончания</label>
+        <input type="datetime-local" id="searchEnd" />
+        <label for="searchTeam">Тип ресурса (бригада)</label>
+        <input type="text" id="searchTeam" placeholder="Например, Бригада 1" />
+        <label for="searchQuantity">Количество</label>
+        <input type="number" id="searchQuantity" min="1" value="1" />
+        <label for="searchSpec">Специализация</label>
+        <input type="text" id="searchSpec" placeholder="Например, Монтаж" />
+        <label for="searchDuration">Длительность, часов</label>
+        <input type="number" id="searchDuration" min="1" value="2" />
+        <button class="btn" onclick="searchResource()">Найти ресурсы</button>
+        <div id="searchResult" class="small-text" style="margin-top:8px;"></div>
+    </div>
+    <!-- Сводка KPI -->
+    <div class="section">
+        <h2>Сводная статистика</h2>
+        <p id="summaryInfo">Нет данных.</p>
+    </div>
+</div>
+<script>
+// Авторизация и верхняя панель
+function populateTopBar() {
+    const topBar = document.getElementById('topBar');
+    const user = JSON.parse(localStorage.getItem('sigmaUser') || '{}');
+    if (!user || !user.name) {
+        window.location.href = 'index.html';
+        return;
+    }
+    const org = user.org || user.organization || '';
+    let envLabel = '';
+    if (user.env === 'development') envLabel = 'Среда разработки';
+    else if (user.env === 'execution') envLabel = 'Среда исполнения';
+    else envLabel = user.env || '';
+    let html = '';
+    html += `<span>Пользователь: ${user.name} (${org}) – ${envLabel}</span>`;
+    html += '<button class="top-btn home" onclick="goHome()">На главную</button>';
+    html += '<button class="top-btn logout" onclick="logout()">Выйти</button>';
+    topBar.innerHTML = html;
+}
+function goHome() { window.location.href = 'sigma_mvp_interface.html'; }
+function logout() { localStorage.removeItem('sigmaUser'); window.location.href = 'index.html'; }
+// Объекты CRUD
+function loadObjects() { return JSON.parse(localStorage.getItem('arhiObjects') || '[]'); }
+function saveObjects(list) { localStorage.setItem('arhiObjects', JSON.stringify(list)); }
+function renderObjects() {
+    const list = loadObjects();
+    const tbody = document.getElementById('objectsBody');
+    tbody.innerHTML = '';
+    list.forEach((obj, i) => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td>${obj.name}</td><td>${obj.type}</td><td>${obj.desc}</td><td>` +
+            `<button class='btn' onclick='editObject(${i})'>Редактировать</button>` +
+            `<button class='btn' onclick='deleteObject(${i})'>Удалить</button></td>`;
+        tbody.appendChild(tr);
+    });
+    // refresh selects for tasks
+    updateTaskSelects();
+    updateSummary();
+}
+function saveObject() {
+    const name = document.getElementById('objName').value.trim();
+    const type = document.getElementById('objType').value;
+    const desc = document.getElementById('objDesc').value.trim();
+    if (!name) { alert('Укажите название объекта.'); return; }
+    const list = loadObjects();
+    if (window.editObjIndex != null) {
+        list[window.editObjIndex] = { name, type, desc };
+        window.editObjIndex = null;
+    } else {
+        list.push({ name, type, desc });
+    }
+    saveObjects(list);
+    renderObjects();
+    clearObjectForm();
+}
+function clearObjectForm() {
+    document.getElementById('objName').value = '';
+    document.getElementById('objType').value = 'Компания';
+    document.getElementById('objDesc').value = '';
+    window.editObjIndex = null;
+}
+function editObject(i) {
+    const obj = loadObjects()[i];
+    document.getElementById('objName').value = obj.name;
+    document.getElementById('objType').value = obj.type;
+    document.getElementById('objDesc').value = obj.desc;
+    window.editObjIndex = i;
+}
+function deleteObject(i) {
+    const list = loadObjects();
+    list.splice(i, 1);
+    saveObjects(list);
+    renderObjects();
+}
+// Plans CRUD
+function loadPlans() { return JSON.parse(localStorage.getItem('arhiPlans') || '[]'); }
+function savePlans(list) { localStorage.setItem('arhiPlans', JSON.stringify(list)); }
+function renderPlans() {
+    const list = loadPlans();
+    const tbody = document.getElementById('plansBody');
+    tbody.innerHTML = '';
+    list.forEach((p, i) => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td>${p.name}</td><td>${formatDateRu(p.start || '')}</td><td>${formatDateRu(p.end || '')}</td><td>` +
+            `<button class='btn' onclick='editPlan(${i})'>Редактировать</button>` +
+            `<button class='btn' onclick='deletePlan(${i})'>Удалить</button></td>`;
+        tbody.appendChild(tr);
+    });
+    // refresh selects for tasks
+    updateTaskSelects();
+    updateSummary();
+}
+function savePlan() {
+    const name = document.getElementById('planName').value.trim();
+    const start = document.getElementById('planStart').value;
+    const end = document.getElementById('planEnd').value;
+    if (!name) { alert('Укажите название плана.'); return; }
+    const list = loadPlans();
+    if (window.editPlanIndex != null) {
+        list[window.editPlanIndex] = { name, start, end };
+        window.editPlanIndex = null;
+    } else {
+        list.push({ name, start, end });
+    }
+    savePlans(list);
+    renderPlans();
+    clearPlanForm();
+}
+function clearPlanForm() {
+    document.getElementById('planName').value = '';
+    document.getElementById('planStart').value = '';
+    document.getElementById('planEnd').value = '';
+    window.editPlanIndex = null;
+}
+function editPlan(i) {
+    const p = loadPlans()[i];
+    document.getElementById('planName').value = p.name;
+    document.getElementById('planStart').value = p.start;
+    document.getElementById('planEnd').value = p.end;
+    window.editPlanIndex = i;
+}
+function deletePlan(i) {
+    const list = loadPlans();
+    list.splice(i, 1);
+    savePlans(list);
+    renderPlans();
+}
+// Tasks CRUD
+function loadTasks() { return JSON.parse(localStorage.getItem('arhiTasks') || '[]'); }
+function saveTasks(list) { localStorage.setItem('arhiTasks', JSON.stringify(list)); }
+function renderTasks() {
+    const list = loadTasks();
+    const tbody = document.getElementById('tasksBody');
+    tbody.innerHTML = '';
+    list.forEach((t, i) => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td>${t.name}</td><td>${t.plan}</td><td>${t.object}</td><td>${formatDateRu(t.start || '')}</td><td>${formatDateRu(t.end || '')}</td><td>${t.status}</td>` +
+            `<td><button class='btn' onclick='editTask(${i})'>Редактировать</button>` +
+            `<button class='btn' onclick='deleteTask(${i})'>Удалить</button></td>`;
+        tbody.appendChild(tr);
+    });
+    updateSummary();
+}
+function saveTask() {
+    const name = document.getElementById('taskName').value.trim();
+    const plan = document.getElementById('taskPlan').value;
+    const object = document.getElementById('taskObj').value;
+    const start = document.getElementById('taskStart').value;
+    const end = document.getElementById('taskEnd').value;
+    const status = document.getElementById('taskStatus').value;
+    if (!name) { alert('Укажите название задачи.'); return; }
+    const list = loadTasks();
+    if (window.editTaskIndex != null) {
+        list[window.editTaskIndex] = { name, plan, object, start, end, status };
+        window.editTaskIndex = null;
+    } else {
+        list.push({ name, plan, object, start, end, status });
+    }
+    saveTasks(list);
+    renderTasks();
+    clearTaskForm();
+}
+function clearTaskForm() {
+    document.getElementById('taskName').value = '';
+    document.getElementById('taskPlan').value = '';
+    document.getElementById('taskObj').value = '';
+    document.getElementById('taskStart').value = '';
+    document.getElementById('taskEnd').value = '';
+    document.getElementById('taskStatus').value = 'Запланирована';
+    window.editTaskIndex = null;
+}
+function editTask(i) {
+    const t = loadTasks()[i];
+    document.getElementById('taskName').value = t.name;
+    document.getElementById('taskPlan').value = t.plan;
+    document.getElementById('taskObj').value = t.object;
+    document.getElementById('taskStart').value = t.start;
+    document.getElementById('taskEnd').value = t.end;
+    document.getElementById('taskStatus').value = t.status;
+    window.editTaskIndex = i;
+}
+function deleteTask(i) {
+    const list = loadTasks();
+    list.splice(i, 1);
+    saveTasks(list);
+    renderTasks();
+}
+// update selects for tasks
+function updateTaskSelects() {
+    const planSel = document.getElementById('taskPlan');
+    const objSel = document.getElementById('taskObj');
+    const plans = loadPlans();
+    const objects = loadObjects();
+    // remember current values
+    const currentPlan = planSel.value;
+    const currentObj = objSel.value;
+    planSel.innerHTML = '<option value=""></option>';
+    objSel.innerHTML = '<option value=""></option>';
+    plans.forEach(p => {
+        const opt = document.createElement('option');
+        opt.value = p.name;
+        opt.textContent = p.name;
+        planSel.appendChild(opt);
+    });
+    objects.forEach(o => {
+        const opt = document.createElement('option');
+        opt.value = o.name;
+        opt.textContent = o.name;
+        objSel.appendChild(opt);
+    });
+    // restore selection if possible
+    if (currentPlan) planSel.value = currentPlan;
+    if (currentObj) objSel.value = currentObj;
+}
+// Digital regs CRUD
+function loadRegs() { return JSON.parse(localStorage.getItem('arhiRegs') || '[]'); }
+function saveRegs(list) { localStorage.setItem('arhiRegs', JSON.stringify(list)); }
+function renderRegs() {
+    const list = loadRegs();
+    const tbody = document.getElementById('regsBody');
+    tbody.innerHTML = '';
+    list.forEach((r, i) => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td>${r.name}</td><td>${r.type}</td><td>${r.version}</td>` +
+            `<td><button class='btn' onclick='editReg(${i})'>Редактировать</button>` +
+            `<button class='btn' onclick='deleteReg(${i})'>Удалить</button></td>`;
+        tbody.appendChild(tr);
+    });
+    updateSummary();
+}
+function saveReg() {
+    const type = document.getElementById('regType').value;
+    const name = document.getElementById('regName').value.trim();
+    const version = document.getElementById('regVersion').value.trim();
+    const desc = document.getElementById('regDesc').value.trim();
+    const code = document.getElementById('regDSL').value.trim();
+    if (!name) { alert('Укажите название регламента.'); return; }
+    const list = loadRegs();
+    if (window.editRegIndex != null) {
+        list[window.editRegIndex] = { type, name, version, desc, code };
+        window.editRegIndex = null;
+    } else {
+        list.push({ type, name, version, desc, code });
+    }
+    saveRegs(list);
+    renderRegs();
+    clearRegForm();
+}
+function clearRegForm() {
+    document.getElementById('regType').value = 'Регламент';
+    document.getElementById('regName').value = '';
+    document.getElementById('regVersion').value = '';
+    document.getElementById('regDesc').value = '';
+    document.getElementById('regDSL').value = '';
+    document.getElementById('regTemplate').value = '';
+    window.editRegIndex = null;
+}
+function editReg(i) {
+    const r = loadRegs()[i];
+    document.getElementById('regType').value = r.type;
+    document.getElementById('regName').value = r.name;
+    document.getElementById('regVersion').value = r.version;
+    document.getElementById('regDesc').value = r.desc;
+    document.getElementById('regDSL').value = r.code;
+    window.editRegIndex = i;
+}
+function deleteReg(i) {
+    const list = loadRegs();
+    list.splice(i, 1);
+    saveRegs(list);
+    renderRegs();
+}
+// D0SL templates for Arhi
+const arhiTemplates = {
+    task_control: {
+        name: 'TaskStatusControl',
+        version: '1.0',
+        desc: 'Контроль статусов задач и уведомления через бот',
+        code: `model TaskStatusControl def\n  use TasksDSL from sandbox.arhi.TasksDSL\n  use ChatDSL from sandbox.arhi.ChatDSL\n\n  def start() means\n    check all\n      var tasks = TasksDSL.get_active_tasks()\n      for all t in tasks\n        if TasksDSL.is_overdue(t) then\n          ChatDSL.notify_manager('Задача просрочена: ' + TasksDSL.get_name(t))\n        end\n      end\n    end\n  end def\nend TaskStatusControl`
+    },
+    plan_of_works: {
+        name: 'PlanOfWorks',
+        version: '1.0',
+        desc: 'Обработка запросов Мастера, Рабочего и Заказчика для графика работ',
+        code: `model PlanOfWorks def\n  use TeamsDSL from sandbox.a_model.TeamsDSL\n  use ReserveDSL from sandbox.a_model.ReserveDSL\n  use RequestDSL from sandbox.a_model.RequestDSL\n\n  def start() means\n    check all\n      var запрос = RequestDSL.get request()\n      var тип пользователя = RequestDSL.get parameter(запрос, 'Тип_пользователя')\n      RequestDSL.log('Тип пользователя: ' + тип пользователя)\n      if тип пользователя == 'Мастер' then\n        обработка запросов Мастера(запрос)\n      end\n      if тип пользователя == 'Рабочий' then\n        обработка запросов Рабочего(запрос)\n      end\n      if тип пользователя == 'Заказчик' then\n        обработка запросов Заказчика(запрос)\n      end\n    end\n  end def\n\n  def обработка запросов Мастера(запрос : Request) means\n    check all\n      RequestDSL.log('Обработка запроса Мастера')\n      var тип запроса = RequestDSL.get parameter(запрос, 'Тип_запроса')\n      if тип запроса == 'Проверка' then\n        проверка доступности ресурса(запрос)\n      end\n      if тип запроса == 'Поиск' then\n        поиск ресурса(запрос)\n      end\n    end\n  end def\n\n  def проверка доступности ресурса(запрос : Request) means\n    check all\n      RequestDSL.log('Проверяем доступность')\n      var ресурс = RequestDSL.get parameter(запрос, 'Ресурс')\n      var объект = RequestDSL.get parameter(запрос, 'Объект')\n      var работа = RequestDSL.get parameter(запрос, 'Работа')\n      var дата начала = RequestDSL.get parameter(запрос, 'Дата_начальная')\n      var дата окончания = RequestDSL.get parameter(запрос, 'Дата_конечная')\n      if ReserveDSL.проверить доступность(ресурс, объект, работа, дата начала, дата окончания) then\n        RequestDSL.log('Ресурс ' + ресурс + ' доступен')\n      else\n        RequestDSL.log('Ресурс ' + ресурс + ' не доступен')\n      end\n    end\n  end def\n\n  def поиск ресурса(запрос : Request) means\n    check all\n      RequestDSL.log('Обработка запроса на поиск')\n      var дата начала = RequestDSL.get parameter(запрос, 'Дата_начальная')\n      var дата окончания = RequestDSL.get parameter(запрос, 'Дата_конечная')\n      var бригада = RequestDSL.get parameter(запрос, 'Бригада')\n      var количество = RequestDSL.get parameter(запрос, 'Количество')\n      var специализация = RequestDSL.get parameter(запрос, 'Специализация')\n      var длительность = RequestDSL.get numeric parameter(запрос, 'Длительность')\n      var список ресурсов = TeamsDSL.get teams(бригада, количество, специализация)\n      for all ресурс in список ресурсов\n        получение доступного времени(ресурс, длительность)\n      end\n    end\n  end def\nend PlanOfWorks`
+    },
+    resource_availability: {
+        name: 'ResourceAvailability',
+        version: '1.0',
+        desc: 'Проверка доступности ресурса на заданный интервал',
+        code: `model ResourceAvailability def\n  use ReserveDSL from sandbox.a_model.ReserveDSL\n  use RequestDSL from sandbox.a_model.RequestDSL\n\n  def start() means\n    check all\n      var запрос = RequestDSL.get request()\n      var ресурс = RequestDSL.get parameter(запрос, 'Ресурс')\n      var объект = RequestDSL.get parameter(запрос, 'Объект')\n      var работа = RequestDSL.get parameter(запрос, 'Работа')\n      var датаНач = RequestDSL.get parameter(запрос, 'Дата_начальная')\n      var датаКон = RequestDSL.get parameter(запрос, 'Дата_конечная')\n      if ReserveDSL.проверить доступность(ресурс, объект, работа, датаНач, датаКон) then\n        RequestDSL.log('Ресурс ' + ресурс + ' доступен в заданный период.')\n      else\n        RequestDSL.log('Ресурс ' + ресурс + ' недоступен.')\n      end\n    end\n  end def\nend ResourceAvailability`
+    },
+    resource_search: {
+        name: 'ResourceSearch',
+        version: '1.0',
+        desc: 'Поиск ресурсов по параметрам и определение свободных интервалов',
+        code: `model ResourceSearch def\n  use TeamsDSL from sandbox.a_model.TeamsDSL\n  use ReserveDSL from sandbox.a_model.ReserveDSL\n  use RequestDSL from sandbox.a_model.RequestDSL\n\n  def start() means\n    check all\n      var запрос = RequestDSL.get request()\n      var длительность = RequestDSL.get numeric parameter(запрос, 'Длительность')\n      var бригада = RequestDSL.get parameter(запрос, 'Бригада')\n      var количество = RequestDSL.get parameter(запрос, 'Количество')\n      var специализация = RequestDSL.get parameter(запрос, 'Специализация')\n      var список = TeamsDSL.get teams(бригада, количество, специализация)\n      for all t in список\n        ReserveDSL.получить свободные интервалы(t, длительность)\n      end\n    end\n  end def\nend ResourceSearch`
+    },
+    condition_violation: {
+        name: 'ConditionViolation',
+        version: '1.0',
+        desc: 'Правило реагирования на нарушение условий (качество, параметры)',
+        code: `model ConditionViolation def
+  use ParametersDSL from sandbox.a_model.ParametersDSL
+  use AlertDSL from sandbox.a_model.AlertDSL
+
+  def start() means
+    check all
+      var objects = ParametersDSL.get_all_objects()
+      for all obj in objects
+        var quality = ParametersDSL.get_parameter(obj, 'Качество')
+        if quality < 0.8 then
+          AlertDSL.send_alert('Объект ' + ParametersDSL.get_name(obj) + ': нарушение качества (' + quality + ')')
+        end
+      end
+    end
+  end def
+end ConditionViolation`
+    },
+    resource_shortage: {
+        name: 'ResourceShortage',
+        version: '1.0',
+        desc: 'Проверка нехватки ресурсов и перенос работ',
+        code: `model ResourceShortage def
+  use ReserveDSL from sandbox.a_model.ReserveDSL
+  use TasksDSL from sandbox.arhi.TasksDSL
+  use AlertDSL from sandbox.a_model.AlertDSL
+
+  def start() means
+    check all
+      var tasks = TasksDSL.get_planned_tasks()
+      for all t in tasks
+        var req = TasksDSL.get_required_resources(t)
+        var avail = ReserveDSL.get_available_resources(t)
+        if avail < req then
+          AlertDSL.send_alert('Не хватает ресурсов для задачи ' + TasksDSL.get_name(t))
+          TasksDSL.reschedule(t)
+        end
+      end
+    end
+  end def
+end ResourceShortage`
+    },
+    deadline_violation: {
+        name: 'DeadlineViolation',
+        version: '1.0',
+        desc: 'Обнаружение нарушения сроков и уведомление участников',
+        code: `model DeadlineViolation def
+  use TasksDSL from sandbox.arhi.TasksDSL
+  use MailDSL from sandbox.a_model.MailDSL
+
+  def start() means
+    check all
+      var tasks = TasksDSL.get_all_tasks()
+      for all t in tasks
+        if TasksDSL.is_overdue(t) then
+          var manager = TasksDSL.get_manager(t)
+          MailDSL.send_mail(manager, 'Просроченная задача ' + TasksDSL.get_name(t),
+            'Задача не завершена вовремя. Пожалуйста, примите меры.')
+          TasksDSL.set_status(t, 'Просрочена')
+        end
+      end
+    end
+  end def
+end DeadlineViolation`
+    },
+    budget_overrun: {
+        name: 'BudgetOverrun',
+        version: '1.0',
+        desc: 'Контроль превышения бюджета проекта и уведомление заказчика',
+        code: `model BudgetOverrun def
+  use ProjectsDSL from sandbox.a_model.ProjectsDSL
+  use MailDSL from sandbox.a_model.MailDSL
+
+  def start() means
+    check all
+      var projects = ProjectsDSL.get_active_projects()
+      for all p in projects
+        var budget = ProjectsDSL.get_parameter(p, 'Бюджет')
+        var spent  = ProjectsDSL.get_parameter(p, 'Потрачено')
+        if spent > budget then
+          var owner = ProjectsDSL.get_owner(p)
+          MailDSL.send_mail(owner, 'Превышение бюджета', 'Проект ' + ProjectsDSL.get_name(p) +
+            ' превысил бюджет. Потрачено ' + spent + ' при бюджете ' + budget + '.')
+        end
+      end
+    end
+  end def
+end BudgetOverrun`
+    },
+    weather_impact: {
+        name: 'WeatherImpact',
+        version: '1.0',
+        desc: 'Реагирование на неблагоприятные погодные условия для задач',
+        code: `model WeatherImpact def
+  use WeatherDSL from sandbox.a_model.WeatherDSL
+  use TasksDSL from sandbox.arhi.TasksDSL
+  use AlertDSL from sandbox.a_model.AlertDSL
+
+  def start() means
+    check all
+      var tasks = TasksDSL.get_active_tasks()
+      for all t in tasks
+        var forecast = WeatherDSL.get_forecast(TasksDSL.get_location(t))
+        if WeatherDSL.is_severe(forecast) then
+          AlertDSL.send_alert('Работы по задаче ' + TasksDSL.get_name(t) +
+            ' переносятся из-за неблагоприятной погоды.')
+          TasksDSL.delay(t)
+        end
+      end
+    end
+  end def
+end WeatherImpact`
+    }
+};
+
+function applyRegTemplate() {
+    const key = document.getElementById('regTemplate').value;
+    if (!key) return;
+    const t = arhiTemplates[key];
+    if (!t) return;
+    document.getElementById('regName').value = t.name;
+    document.getElementById('regVersion').value = t.version;
+    document.getElementById('regDesc').value = t.desc;
+    document.getElementById('regDSL').value = t.code;
+}
+// Chat bot simulation
+function sendMessage() {
+    const input = document.getElementById('chatInput');
+    const msg = input.value.trim();
+    if (!msg) return;
+    appendChat('Вы: ' + msg);
+    // Simple responses based on keywords
+    let response = '';
+    if (/статус/i.test(msg)) {
+        // summarise tasks
+        const tasks = loadTasks();
+        const counts = { 'Запланирована':0, 'В процессе':0, 'Завершена':0, 'Просрочена':0 };
+        tasks.forEach(t => { counts[t.status] = (counts[t.status] || 0) + 1; });
+        response = 'Статусы задач:\nЗапланировано: ' + counts['Запланирована'] +
+            '\nВ процессе: ' + counts['В процессе'] +
+            '\nЗавершено: ' + counts['Завершена'] +
+            '\nПросрочено: ' + counts['Просрочена'];
+    } else {
+        response = 'Функция в разработке. Задайте вопрос о статусах задач.';
+    }
+    appendChat('Бот: ' + response);
+    input.value = '';
+}
+function appendChat(text) {
+    const box = document.getElementById('chatBox');
+    const p = document.createElement('div');
+    p.textContent = text;
+    box.appendChild(p);
+    box.scrollTop = box.scrollHeight;
+}
+
+// Проверка доступности ресурса (демо)
+function checkAvailability() {
+    const resource = document.getElementById('checkResource').value.trim();
+    const obj = document.getElementById('checkObject').value.trim();
+    const work = document.getElementById('checkWork').value.trim();
+    const start = document.getElementById('checkStart').value;
+    const end = document.getElementById('checkEnd').value;
+    if (!resource || !start || !end) {
+        document.getElementById('availabilityResult').textContent = 'Введите ресурс и диапазон дат/времени';
+        return;
+    }
+    // Демонстрация: случайный результат
+    const available = Math.random() > 0.5;
+    const result = available ?
+        `Ресурс ${resource} на объекте ${obj || '—'} для работы ${work || '—'} доступен в период с ${formatDate(start)} по ${formatDate(end)}.` :
+        `Ресурс ${resource} на объекте ${obj || '—'} для работы ${work || '—'} недоступен в период с ${formatDate(start)} по ${formatDate(end)}.`;
+    document.getElementById('availabilityResult').textContent = result;
+}
+
+// Поиск ресурса по свойствам (демо)
+function searchResource() {
+    const start = document.getElementById('searchStart').value;
+    const end = document.getElementById('searchEnd').value;
+    const team = document.getElementById('searchTeam').value.trim();
+    const quantity = parseInt(document.getElementById('searchQuantity').value) || 1;
+    const spec = document.getElementById('searchSpec').value.trim();
+    const duration = parseInt(document.getElementById('searchDuration').value) || 1;
+    // Демонстрационные ресурсы
+    const resources = [
+        { name:'Бригада 1', specialization:'Монтаж', times:['2024-09-20 09:00–12:00','2024-09-21 13:00–16:00'] },
+        { name:'Экскаватор', specialization:'Земляные работы', times:['2024-09-22 08:00–12:00','2024-09-23 14:00–18:00'] },
+        { name:'Бригада 2', specialization:'Бетонирование', times:['2024-09-20 10:00–14:00','2024-09-24 09:00–11:00'] }
+    ];
+    let resultStr = '';
+    resources.forEach(res => {
+        if ((team && !res.name.toLowerCase().includes(team.toLowerCase())) || (spec && !res.specialization.toLowerCase().includes(spec.toLowerCase()))) return;
+        resultStr += `Ресурс ${res.name} (${res.specialization})\nДоступные интервалы: ${res.times.join(', ')}\n\n`;
+    });
+    if (!resultStr) resultStr = 'Подходящие ресурсы не найдены.';
+    document.getElementById('searchResult').textContent = resultStr;
+}
+
+// Helper to format date/time
+function formatDate(dt) {
+    if (!dt) return '';
+    const d = new Date(dt);
+    return d.toLocaleString();
+}
+// Convert ISO or US date string to dd.mm.yyyy format for display
+function formatDateRu(str) {
+    if (!str) return '';
+    // ISO YYYY-MM-DD
+    if (/^\d{4}-\d{2}-\d{2}$/.test(str)) {
+        const [y, m, d] = str.split('-');
+        return `${d}.${m}.${y}`;
+    }
+    // US MM/DD/YYYY
+    if (/^\d{2}\/\d{2}\/\d{4}$/.test(str)) {
+        const [m, d, y] = str.split('/');
+        return `${d}.${m}.${y}`;
+    }
+    return str;
+}
+// Summary
+function updateSummary() {
+    const objects = loadObjects();
+    const plans = loadPlans();
+    const tasks = loadTasks();
+    const regs = loadRegs();
+    const counts = { 'Запланирована':0, 'В процессе':0, 'Завершена':0, 'Просрочена':0 };
+    tasks.forEach(t => { counts[t.status] = (counts[t.status] || 0) + 1; });
+    const summary = `Объектов: ${objects.length}. Планов: ${plans.length}. Задач: ${tasks.length}. Регламентов: ${regs.length}.\n` +
+        `Статусы задач – Запланировано: ${counts['Запланирована']}, В процессе: ${counts['В процессе']}, Завершено: ${counts['Завершена']}, Просрочено: ${counts['Просрочена']}`;
+    document.getElementById('summaryInfo').textContent = summary;
+}
+// Initialization
+document.addEventListener('DOMContentLoaded', () => {
+    populateTopBar();
+    renderObjects();
+    renderPlans();
+    renderTasks();
+    renderRegs();
+});
+</script>
+</body>
+</html>

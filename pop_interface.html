@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>ПОП – подготовка к отопительному периоду</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin:0; padding:0; background:#f7f7f7; color:#333; }
+        header { background:#37474f; color:#fff; padding:20px; text-align:center; }
+        h1 { margin:0; font-size:22px; }
+        .container { max-width:1200px; margin:0 auto; padding:20px; }
+        .section { background:#fff; padding:20px; margin-bottom:20px; border-radius:4px; box-shadow:0 2px 4px rgba(0,0,0,0.1); }
+        label { display:block; margin-top:10px; font-weight:bold; }
+        input[type="text"], input[type="date"], input[type="number"], select, textarea { width:100%; padding:8px; border:1px solid #ccc; border-radius:4px; margin-top:5px; }
+        textarea { resize:vertical; }
+        .btn { padding:8px 12px; border:none; border-radius:4px; cursor:pointer; background:#37474f; color:#fff; font-size:14px; margin-top:10px; }
+        table { width:100%; border-collapse:collapse; margin-top:10px; }
+        th, td { border:1px solid #ddd; padding:8px; }
+        th { background:#f1f1f1; }
+        .small-text { font-size:12px; color:#555; }
+        .modal { position:fixed; top:0; left:0; right:0; bottom:0; background:rgba(0,0,0,0.5); display:none; align-items:center; justify-content:center; }
+        .modal-content { background:#fff; padding:20px; border-radius:4px; max-width:600px; width:90%; max-height:80%; overflow-y:auto; }
+        .top-btn { padding:6px 10px; border:none; border-radius:4px; cursor:pointer; font-size:12px; margin-left:8px; }
+        .top-btn.home { background-color:#0277bd; color:#fff; }
+        .top-btn.logout { background-color:#c62828; color:#fff; }
+        .task-row { display:flex; gap:10px; margin-top:10px; }
+        .task-row > input { flex:1; }
+    </style>
+</head>
+<body>
+<header>
+    <h1>Программная система подготовки к отопительному периоду (ПОП)</h1>
+    <div id="topBar" style="margin-top:10px;"></div>
+</header>
+<div class="container">
+    <div class="section">
+        <p class="small-text">
+            Эта страница демонстрирует работу подсистемы ПОП в рамках MVP фреймворка «Сигма». Она позволяет создавать и
+            корректировать планы подготовки к отопительному периоду, добавлять задачи в план, вести оценочные листы,
+            загружать документы и рассчитывать индекс готовности. Реализованный функционал соответствует требованиям
+            Технического задания на разработку цифрового двойника процесса подготовки к отопительному периоду.
+        </p>
+    </div>
+    <!-- Форма создания/редактирования плана -->
+    <div class="section">
+        <h2>Создание / редактирование плана</h2>
+        <label for="planOrgType">Тип организации</label>
+        <select id="planOrgType">
+            <option value="Муниципалитет">Муниципалитет</option>
+            <option value="ТСО">ТСО</option>
+            <option value="ЭО">ЭО</option>
+            <option value="РСО">РСО</option>
+        </select>
+        <label for="planName">Название плана</label>
+        <input type="text" id="planName" placeholder="Например, План ПОП 2025, ул. Ленина 10">
+        <label for="planPeriod">Отопительный период (год)</label>
+        <input type="text" id="planPeriod" placeholder="2025/2026">
+        <label for="planStart">Дата начала работ</label>
+        <input type="date" id="planStart">
+        <label for="planEnd">Дата окончания работ</label>
+        <input type="date" id="planEnd">
+        <label for="planBudget">Бюджет (₽)</label>
+        <input type="number" id="planBudget" min="0" placeholder="1000000">
+        <label for="planFunding">Источники финансирования</label>
+        <input type="text" id="planFunding" placeholder="Муниципальный бюджет, собственные средства">
+        <label for="planStatus">Статус плана</label>
+        <select id="planStatus">
+            <option value="Черновик">Черновик</option>
+            <option value="Утвержден">Утвержден</option>
+            <option value="В работе">В работе</option>
+            <option value="Завершен">Завершен</option>
+        </select>
+        <h3>Задачи плана</h3>
+        <div id="tasksContainer"></div>
+        <button class="btn" onclick="addTaskRow()">Добавить задачу</button>
+        <button class="btn" onclick="savePlan()">Сохранить план</button>
+        <button class="btn" onclick="clearPlanForm()">Очистить форму</button>
+    </div>
+    <!-- Список планов -->
+    <div class="section">
+        <h2>Список планов</h2>
+        <table id="plansTable">
+            <thead>
+            <tr>
+                <th>Название</th>
+                <th>Тип</th>
+                <th>Период</th>
+                <th>Статус</th>
+                <th>Задачи</th>
+                <th>Действия</th>
+            </tr>
+            </thead>
+            <tbody id="plansBody"></tbody>
+        </table>
+    </div>
+    <!-- Оценочные листы и документы -->
+    <div class="section">
+        <h2>Оценочные листы и документы</h2>
+        <p class="small-text">Выберите план из списка выше, чтобы заполнить оценочный лист, загрузить документы и
+            рассчитать индекс готовности.</p>
+        <div id="evaluationSection" style="display:none;">
+            <h3>Оценочный лист для <span id="evalPlanName"></span></h3>
+            <label for="evalResults">Результаты проверки готовности</label>
+            <textarea id="evalResults" rows="4" placeholder="Опишите результаты проверки готовности"></textarea>
+            <label for="evalIndex">Индекс готовности (%)</label>
+            <input type="number" id="evalIndex" min="0" max="100" placeholder="0-100">
+            <label for="evalDocs">Документы (названия через запятую)</label>
+            <input type="text" id="evalDocs" placeholder="Акт готовности.pdf, Паспорт готовности.pdf">
+            <button class="btn" onclick="saveEvaluation()">Сохранить оценочный лист</button>
+            <button class="btn" onclick="closeEvaluation()">Закрыть</button>
+        </div>
+    </div>
+</div>
+
+<!-- Модальное окно для подтверждений -->
+<div class="modal" id="confirmModal">
+    <div class="modal-content">
+        <p id="confirmText"></p>
+        <button class="btn" onclick="confirmDelete()">Удалить</button>
+        <button class="btn" onclick="closeModal()">Отмена</button>
+    </div>
+</div>
+
+<script>
+// Панель пользователя и авторизация
+function populateTopBar() {
+    const topBar = document.getElementById('topBar');
+    const user = JSON.parse(localStorage.getItem('sigmaUser') || '{}');
+    // Если пользователь не найден, перенаправляем на страницу входа
+    if (!user || !user.name) {
+        window.location.href = 'index.html';
+        return;
+    }
+    // Имя организации может храниться как org или organization
+    const org = user.org || user.organization || '';
+    // Преобразуем код среды в человекочитаемый вид
+    let envLabel = '';
+    if (user.env === 'development') {
+        envLabel = 'Среда разработки';
+    } else if (user.env === 'execution') {
+        envLabel = 'Среда исполнения';
+    } else {
+        envLabel = user.env || '';
+    }
+    let html = '';
+    html += `<span>Пользователь: ${user.name} (${org}) – ${envLabel}</span>`;
+    html += '<button class="top-btn home" onclick="goHome()">На главную</button>';
+    html += '<button class="top-btn logout" onclick="logout()">Выйти</button>';
+    topBar.innerHTML = html;
+}
+
+function goHome() {
+    window.location.href = 'sigma_mvp_interface.html';
+}
+function logout() {
+    localStorage.removeItem('sigmaUser');
+    window.location.href = 'index.html';
+}
+// Data storage for plans
+function loadPlans() {
+    const plans = JSON.parse(localStorage.getItem('popPlans') || '[]');
+    return plans;
+}
+function savePlans(plans) {
+    localStorage.setItem('popPlans', JSON.stringify(plans));
+}
+function renderPlans() {
+    const plans = loadPlans();
+    const tbody = document.getElementById('plansBody');
+    tbody.innerHTML = '';
+    plans.forEach((plan, index) => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td>${plan.name}</td>` +
+            `<td>${plan.orgType}</td>` +
+            `<td>${plan.period}</td>` +
+            `<td>${plan.status}</td>` +
+            `<td>${plan.tasks.length}</td>` +
+            `<td>
+                <button class='btn' onclick='editPlan(${index})'>Редактировать</button>
+                <button class='btn' onclick='openEvaluation(${index})'>Оценочный лист</button>
+                <button class='btn' onclick='showDeleteConfirm(${index})'>Удалить</button>
+            </td>`;
+        tbody.appendChild(tr);
+    });
+}
+// Add a new task row to plan form
+function addTaskRow(data) {
+    const container = document.getElementById('tasksContainer');
+    const div = document.createElement('div');
+    div.className = 'task-row';
+    div.innerHTML = `
+        <input type="text" placeholder="Описание задачи" value="${data ? data.description : ''}">
+        <input type="date" placeholder="Дата начала" value="${data ? data.start : ''}">
+        <input type="date" placeholder="Дата окончания" value="${data ? data.end : ''}">
+        <input type="number" placeholder="Стоимость (₽)" value="${data ? data.cost : ''}">
+        <button class="btn" type="button" onclick="removeTaskRow(this)">Удалить</button>
+    `;
+    container.appendChild(div);
+}
+function removeTaskRow(btn) {
+    btn.parentElement.remove();
+}
+// Save plan to localStorage
+function savePlan() {
+    const orgType = document.getElementById('planOrgType').value;
+    const name = document.getElementById('planName').value.trim();
+    const period = document.getElementById('planPeriod').value.trim();
+    const start = document.getElementById('planStart').value;
+    const end = document.getElementById('planEnd').value;
+    const budget = parseFloat(document.getElementById('planBudget').value) || 0;
+    const funding = document.getElementById('planFunding').value.trim();
+    const status = document.getElementById('planStatus').value;
+    if (!name || !period) {
+        alert('Заполните название плана и период.');
+        return;
+    }
+    const tasks = [];
+    const taskRows = document.querySelectorAll('#tasksContainer .task-row');
+    taskRows.forEach(row => {
+        const inputs = row.querySelectorAll('input');
+        tasks.push({ description: inputs[0].value.trim(), start: inputs[1].value, end: inputs[2].value, cost: parseFloat(inputs[3].value) || 0 });
+    });
+    const plans = loadPlans();
+    if (window.editIndex !== undefined) {
+        // update existing plan
+        plans[window.editIndex] = { orgType, name, period, start, end, budget, funding, status, tasks, evaluation: plans[window.editIndex].evaluation || {} };
+        delete window.editIndex;
+    } else {
+        plans.push({ orgType, name, period, start, end, budget, funding, status, tasks, evaluation: {} });
+    }
+    savePlans(plans);
+    renderPlans();
+    clearPlanForm();
+}
+// Clear form
+function clearPlanForm() {
+    document.getElementById('planOrgType').value = 'Муниципалитет';
+    document.getElementById('planName').value = '';
+    document.getElementById('planPeriod').value = '';
+    document.getElementById('planStart').value = '';
+    document.getElementById('planEnd').value = '';
+    document.getElementById('planBudget').value = '';
+    document.getElementById('planFunding').value = '';
+    document.getElementById('planStatus').value = 'Черновик';
+    document.getElementById('tasksContainer').innerHTML = '';
+    document.getElementById('evaluationSection').style.display = 'none';
+    document.getElementById('evalPlanName').textContent = '';
+    document.getElementById('evalResults').value = '';
+    document.getElementById('evalIndex').value = '';
+    document.getElementById('evalDocs').value = '';
+    window.editIndex = undefined;
+}
+// Edit plan
+function editPlan(index) {
+    const plan = loadPlans()[index];
+    document.getElementById('planOrgType').value = plan.orgType;
+    document.getElementById('planName').value = plan.name;
+    document.getElementById('planPeriod').value = plan.period;
+    document.getElementById('planStart').value = plan.start;
+    document.getElementById('planEnd').value = plan.end;
+    document.getElementById('planBudget').value = plan.budget;
+    document.getElementById('planFunding').value = plan.funding;
+    document.getElementById('planStatus').value = plan.status;
+    document.getElementById('tasksContainer').innerHTML = '';
+    plan.tasks.forEach(task => addTaskRow(task));
+    window.editIndex = index;
+    document.getElementById('evaluationSection').style.display = 'none';
+}
+// Delete plan
+function showDeleteConfirm(index) {
+    window.deleteIndex = index;
+    document.getElementById('confirmText').textContent = 'Вы действительно хотите удалить этот план?';
+    document.getElementById('confirmModal').style.display = 'flex';
+}
+function confirmDelete() {
+    const plans = loadPlans();
+    plans.splice(window.deleteIndex, 1);
+    savePlans(plans);
+    renderPlans();
+    closeModal();
+}
+function closeModal() {
+    document.getElementById('confirmModal').style.display = 'none';
+}
+// Evaluation sheet
+function openEvaluation(index) {
+    const plans = loadPlans();
+    window.evalIndex = index;
+    const plan = plans[index];
+    document.getElementById('evalPlanName').textContent = plan.name;
+    document.getElementById('evalResults').value = plan.evaluation.results || '';
+    document.getElementById('evalIndex').value = plan.evaluation.index || '';
+    document.getElementById('evalDocs').value = plan.evaluation.docs || '';
+    document.getElementById('evaluationSection').style.display = 'block';
+}
+function saveEvaluation() {
+    const plans = loadPlans();
+    const index = window.evalIndex;
+    const plan = plans[index];
+    plan.evaluation = {
+        results: document.getElementById('evalResults').value.trim(),
+        index: parseFloat(document.getElementById('evalIndex').value) || 0,
+        docs: document.getElementById('evalDocs').value.trim()
+    };
+    plans[index] = plan;
+    savePlans(plans);
+    document.getElementById('evaluationSection').style.display = 'none';
+}
+function closeEvaluation() {
+    document.getElementById('evaluationSection').style.display = 'none';
+}
+// Initialization
+document.addEventListener('DOMContentLoaded', () => {
+    populateTopBar();
+    renderPlans();
+});
+</script>
+</body>
+</html>

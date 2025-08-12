@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Дашборд руководителя – Sigma MVP</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin:0; padding:0; background:#f7f7f7; color:#333; }
+        header { background:#6a1b9a; color:#fff; padding:20px; text-align:center; }
+        h1 { margin:0; font-size:24px; }
+        .container { max-width:1200px; margin:0 auto; padding:20px; }
+        .section { background:#fff; padding:20px; margin-bottom:20px; border-radius:4px; box-shadow:0 2px 4px rgba(0,0,0,0.1); }
+        label { font-weight:bold; display:block; margin-top:10px; }
+        select, input[type="checkbox"] { margin-top:5px; }
+        .stats { display:flex; flex-wrap:wrap; gap:20px; }
+        .stat-card { flex:1 0 200px; background:#e1bee7; padding:15px; border-radius:4px; color:#4a148c; }
+        .stat-card h3 { margin:0 0 5px; font-size:18px; }
+        .stat-card p { margin:0; font-size:24px; font-weight:bold; }
+        .chart { margin-top:20px; }
+        .bar { height:20px; background:#ab47bc; margin-bottom:5px; position:relative; }
+        .bar span { position:absolute; left:5px; top:0; color:#fff; line-height:20px; font-size:12px; }
+        /* Верхняя панель для пользовательской информации и навигации */
+        .top-btn { padding: 6px 10px; border: none; border-radius: 4px; cursor: pointer; font-size: 12px; margin-left: 8px; }
+        .top-btn.home { background-color: #0277bd; color: #fff; }
+        .top-btn.logout { background-color: #c62828; color: #fff; }
+    </style>
+</head>
+<body>
+<header>
+    <h1>Дашборд руководителя</h1>
+    <div id="topBar" style="margin-top:10px;"></div>
+</header>
+<div class="container">
+    <div class="section">
+        <p>Этот дашборд демонстрирует сводную статистику по задачам, инцидентам и текущей ситуации для выбранного проекта. Вы можете настроить фильтры по статусу и типу, чтобы увидеть данные, актуальные для вашего отдела.</p>
+    </div>
+    <div class="section">
+        <h2>Фильтры</h2>
+        <label>Тип объекта</label>
+        <select id="filterProject">
+            <option value="all">Все проекты</option>
+            <option value="sppr">Муниципальная СППР</option>
+            <option value="heatnet">Цифровая теплосеть</option>
+            <option value="gorodom">ГОРОД‑ОМ‑ИИ</option>
+            <option value="video">Видеодетекция</option>
+            <option value="fiber">Оптоволоконные датчики</option>
+            <option value="arhi">АРХИ</option>
+            <option value="genome">Умный геном</option>
+            <option value="kappa">КАППА</option>
+        </select>
+        <label style="margin-top:10px;">Статусы задач</label>
+        <div>
+            <label><input type="checkbox" class="status-filter" value="planned" checked> Запланированные</label>
+            <label style="margin-left:10px;"><input type="checkbox" class="status-filter" value="in_progress" checked> В процессе</label>
+            <label style="margin-left:10px;"><input type="checkbox" class="status-filter" value="completed" checked> Завершённые</label>
+            <label style="margin-left:10px;"><input type="checkbox" class="status-filter" value="overdue" checked> Просроченные</label>
+        </div>
+        <button class="top-btn home" style="margin-top:10px;" onclick="applyFilters()">Применить фильтры</button>
+    </div>
+    <div class="section">
+        <h2>Статистика</h2>
+        <div id="stats" class="stats"></div>
+        <div id="charts" class="chart"></div>
+    </div>
+</div>
+
+<script>
+    // Демонстрационные данные задач и инцидентов. В реальной системе они будут импортироваться из внешних источников и связаны с цифровыми объектами.
+    const tasksData = [
+        { project:'sppr', type:'task', status:'planned', priority:'medium' },
+        { project:'sppr', type:'task', status:'in_progress', priority:'high' },
+        { project:'sppr', type:'task', status:'completed', priority:'low' },
+        { project:'sppr', type:'task', status:'overdue', priority:'high' },
+        { project:'sppr', type:'incident', status:'in_progress', priority:'high' },
+        { project:'sppr', type:'incident', status:'planned', priority:'medium' },
+        { project:'heatnet', type:'task', status:'planned', priority:'low' },
+        { project:'heatnet', type:'task', status:'completed', priority:'medium' },
+        { project:'gorodom', type:'task', status:'planned', priority:'low' },
+        { project:'gorodom', type:'incident', status:'in_progress', priority:'high' },
+        // добавьте больше для демонстрации при необходимости
+    ];
+    let filteredTasks = tasksData.slice();
+
+    function applyFilters() {
+        const projectFilter = document.getElementById('filterProject').value;
+        const statusCheckboxes = document.querySelectorAll('.status-filter');
+        const allowedStatuses = Array.from(statusCheckboxes).filter(cb => cb.checked).map(cb => cb.value);
+        filteredTasks = tasksData.filter(t => {
+            return (projectFilter === 'all' || t.project === projectFilter) && allowedStatuses.includes(t.status);
+        });
+        renderStats();
+    }
+
+    function renderStats() {
+        const statsDiv = document.getElementById('stats');
+        statsDiv.innerHTML = '';
+        // подсчитываем общее количество, задачи и инциденты
+        const total = filteredTasks.length;
+        const tasksCount = filteredTasks.filter(t => t.type === 'task').length;
+        const incidentsCount = filteredTasks.filter(t => t.type === 'incident').length;
+        const overdue = filteredTasks.filter(t => t.status === 'overdue').length;
+        // создаём карточки статистики
+        statsDiv.appendChild(createStatCard('Всего записей', total));
+        statsDiv.appendChild(createStatCard('Задачи', tasksCount));
+        statsDiv.appendChild(createStatCard('Инциденты', incidentsCount));
+        statsDiv.appendChild(createStatCard('Просроченные', overdue));
+        // диаграмма по статусам
+        renderChart();
+    }
+
+    function createStatCard(title, value) {
+        const div = document.createElement('div');
+        div.className = 'stat-card';
+        const h3 = document.createElement('h3');
+        h3.textContent = title;
+        const p = document.createElement('p');
+        p.textContent = value;
+        div.appendChild(h3);
+        div.appendChild(p);
+        return div;
+    }
+
+    function renderChart() {
+        const chartDiv = document.getElementById('charts');
+        chartDiv.innerHTML = '';
+        const countsByStatus = {};
+        filteredTasks.forEach(t => {
+            countsByStatus[t.status] = (countsByStatus[t.status] || 0) + 1;
+        });
+        // максимальное значение для нормирования ширины
+        const max = Math.max(...Object.values(countsByStatus), 1);
+        for (const status in countsByStatus) {
+            const count = countsByStatus[status];
+            const bar = document.createElement('div');
+            bar.className = 'bar';
+            bar.style.width = (count / max * 100) + '%';
+            const label = document.createElement('span');
+            label.textContent = status + ': ' + count;
+            bar.appendChild(label);
+            chartDiv.appendChild(bar);
+        }
+    }
+
+    // Проверка авторизации и заполнение верхней панели
+    document.addEventListener('DOMContentLoaded', () => {
+        const userStr = localStorage.getItem('sigmaUser');
+        if (!userStr) {
+            window.location.href = 'index.html';
+            return;
+        }
+        try {
+            const user = JSON.parse(userStr);
+            const env = user.env || 'development';
+            const envLabel = env === 'development' ? 'Среда разработки' : 'Среда исполнения';
+            const bar = document.getElementById('topBar');
+            bar.textContent = 'Пользователь: ' + user.name + ' (' + user.org + '), ' + envLabel;
+            // Кнопки навигации
+            const homeBtn = document.createElement('button');
+            homeBtn.textContent = 'На главную';
+            homeBtn.className = 'top-btn home';
+            homeBtn.onclick = () => { window.location.href = 'sigma_mvp_interface.html'; };
+            const logoutBtn = document.createElement('button');
+            logoutBtn.textContent = 'Выйти';
+            logoutBtn.className = 'top-btn logout';
+            logoutBtn.onclick = () => {
+                localStorage.removeItem('sigmaUser');
+                window.location.href = 'index.html';
+            };
+            bar.appendChild(document.createTextNode(' '));
+            bar.appendChild(homeBtn);
+            bar.appendChild(logoutBtn);
+        } catch (e) { console.error(e); }
+        // отрисовать начальные данные
+        applyFilters();
+    });
+</script>
+</body>
+</html>

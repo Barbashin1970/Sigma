@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Редактор d0sl правил и регламентов</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: #f7f7f7;
+            color: #333;
+        }
+
+        header {
+            background-color: #3f51b5;
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+
+        h1 {
+            margin: 0;
+            font-size: 24px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .info {
+            background: #e8eaf6;
+            border-left: 4px solid #3f51b5;
+            padding: 15px;
+            margin-bottom: 20px;
+            border-radius: 4px;
+        }
+
+        .info p {
+            margin: 0;
+            line-height: 1.5;
+        }
+
+        .form-container {
+            background: white;
+            padding: 20px;
+            border-radius: 4px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+            margin-bottom: 30px;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-group label {
+            display: block;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .form-group input[type="text"],
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+
+        .form-group textarea {
+            resize: vertical;
+            min-height: 120px;
+        }
+
+        .actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .actions button {
+            padding: 10px 15px;
+            border: none;
+            border-radius: 4px;
+            font-size: 14px;
+            cursor: pointer;
+        }
+
+        .actions button.save {
+            background-color: #4CAF50;
+            color: white;
+        }
+
+        .actions button.reset {
+            background-color: #9E9E9E;
+            color: white;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+        }
+
+        th, td {
+            text-align: left;
+            padding: 8px;
+            border-bottom: 1px solid #ddd;
+        }
+
+        th {
+            background-color: #f1f1f1;
+        }
+
+        .table-actions button {
+            margin-right: 5px;
+            border: none;
+            padding: 5px 10px;
+            border-radius: 3px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+
+        .table-actions .edit {
+            background-color: #2196F3;
+            color: white;
+        }
+
+        .table-actions .delete {
+            background-color: #f44336;
+            color: white;
+        }
+
+        /* Верхняя панель для пользовательской информации и навигации */
+        .top-btn {
+            padding: 6px 10px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+            margin-left: 8px;
+        }
+        .top-btn.home { background-color: #0277bd; color: #fff; }
+        .top-btn.logout { background-color: #c62828; color: #fff; }
+
+        @media (max-width: 768px) {
+            .actions {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            .actions button {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>Редактор d0sl правил и регламентов</h1>
+        <div id="topBar" style="margin-top:10px;"></div>
+    </header>
+<div class="container">
+    <div class="info">
+        <p>Фреймворк «Сигма» (среда разработки) представляет собой набор DSL/инструментов/SDK и соглашений для
+            проектирования цифровых двойников, правил, форм валидации и шаблонов отчётов. В
+            среде разработки аналитики и эксперты описывают предметную область, пишут правила на d0sl, формы SHACL и
+            тесты; разработчики создают коннекторы, и все артефакты версионируются. Регламенты и договоры
+            формализуются как цифровые двойники на d0sl, исполняются в среде выполнения и сохраняются в
+            онтологическом ядре, что обеспечивает читаемую человеком логическую цепочку объяснений для отображения
+            в UI и отчётах.</p>
+    </div>
+    <div class="form-container" id="formContainer">
+        <h2 id="formTitle">Создание нового артефакта</h2>
+        <div class="form-group">
+            <label for="name">Название</label>
+            <input type="text" id="name" placeholder="Введите название">
+        </div>
+        <div class="form-group">
+            <label for="type">Тип</label>
+            <select id="type">
+                <option value="rule">Правило</option>
+                <option value="regulation">Регламент</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label for="version">Версия</label>
+            <input type="text" id="version" placeholder="Например, 1.0">
+        </div>
+        <div class="form-group">
+            <label for="description">Краткое описание</label>
+            <textarea id="description" placeholder="Опишите назначение и контекст"></textarea>
+        </div>
+        <div class="form-group">
+            <label for="templateSelect">Шаблон d0sl (опционально)</label>
+            <select id="templateSelect">
+                <option value="">— не выбрано —</option>
+                <option value="CheckChanges">CheckChanges – координация мэрии и подрядчика</option>
+                <option value="NetworkSecurity">NetworkSecurity – мониторинг сетевого трафика</option>
+                <option value="PatchManagement">PatchManagement – патч‑менеджмент</option>
+                <option value="IncidentResponse">IncidentResponse – реагирование на инцидент</option>
+            </select>
+            <button class="save" type="button" style="margin-top:5px;" onclick="loadTemplate()">Загрузить шаблон</button>
+        </div>
+        <div class="form-group">
+            <label for="code">d0sl‑код</label>
+            <textarea id="code" placeholder="Введите d0sl‑описание правила или регламента"></textarea>
+        </div>
+        <div class="actions">
+            <button class="save" id="saveButton" onclick="saveRule()">Сохранить</button>
+            <button class="reset" onclick="clearForm()">Очистить</button>
+        </div>
+    </div>
+    <div class="list-container">
+        <h2>Список правил и регламентов</h2>
+        <table id="rulesTable">
+            <thead>
+            <tr>
+                <th>Название</th>
+                <th>Тип</th>
+                <th>Версия</th>
+                <th>Описание</th>
+                <th>Действия</th>
+            </tr>
+            </thead>
+            <tbody id="rulesTbody">
+            <!-- items will be inserted here -->
+            </tbody>
+        </table>
+    </div>
+</div>
+<script>
+    // Состояние текущего редактирования
+    let editIndex = null;
+
+    // Загрузить правила из localStorage и отобразить их
+    function loadRules() {
+        const list = JSON.parse(localStorage.getItem('d0slRules') || '[]');
+        const tbody = document.getElementById('rulesTbody');
+        tbody.innerHTML = '';
+        list.forEach((item, index) => {
+            const tr = document.createElement('tr');
+            const typeTitle = item.type === 'rule' ? 'Правило' : 'Регламент';
+            tr.innerHTML = `
+                <td>${item.name}</td>
+                <td>${typeTitle}</td>
+                <td>${item.version || ''}</td>
+                <td>${item.description || ''}</td>
+                <td class="table-actions">
+                    <button class="edit" onclick="editRule(${index})">Редактировать</button>
+                    <button class="delete" onclick="deleteRule(${index})">Удалить</button>
+                </td>
+            `;
+            tbody.appendChild(tr);
+        });
+    }
+
+    // Сохранить новое правило или обновить существующее
+    function saveRule() {
+        const name = document.getElementById('name').value.trim();
+        const type = document.getElementById('type').value;
+        const version = document.getElementById('version').value.trim();
+        const description = document.getElementById('description').value.trim();
+        const code = document.getElementById('code').value.trim();
+
+        if (!name || !code) {
+            alert('Пожалуйста, укажите название и d0sl‑код.');
+            return;
+        }
+
+        const list = JSON.parse(localStorage.getItem('d0slRules') || '[]');
+        const ruleData = { name, type, version, description, code, updatedAt: new Date().toISOString() };
+
+        if (editIndex !== null) {
+            // обновление
+            list[editIndex] = ruleData;
+        } else {
+            // добавление
+            list.push(ruleData);
+        }
+        localStorage.setItem('d0slRules', JSON.stringify(list));
+        clearForm();
+        loadRules();
+    }
+
+    // Загрузить данные правила в форму для редактирования
+    function editRule(index) {
+        const list = JSON.parse(localStorage.getItem('d0slRules') || '[]');
+        const item = list[index];
+        editIndex = index;
+        document.getElementById('name').value = item.name;
+        document.getElementById('type').value = item.type;
+        document.getElementById('version').value = item.version || '';
+        document.getElementById('description').value = item.description || '';
+        document.getElementById('code').value = item.code || '';
+        document.getElementById('formTitle').textContent = 'Редактирование артефакта';
+        document.getElementById('saveButton').textContent = 'Обновить';
+    }
+
+    // Удалить правило
+    function deleteRule(index) {
+        if (!confirm('Вы уверены, что хотите удалить этот элемент?')) return;
+        const list = JSON.parse(localStorage.getItem('d0slRules') || '[]');
+        list.splice(index, 1);
+        localStorage.setItem('d0slRules', JSON.stringify(list));
+        loadRules();
+        clearForm();
+    }
+
+    // Очистить форму и сбросить режим редактирования
+    function clearForm() {
+        document.getElementById('name').value = '';
+        document.getElementById('type').value = 'rule';
+        document.getElementById('version').value = '';
+        document.getElementById('description').value = '';
+        document.getElementById('code').value = '';
+        document.getElementById('templateSelect').value = '';
+        document.getElementById('formTitle').textContent = 'Создание нового артефакта';
+        document.getElementById('saveButton').textContent = 'Сохранить';
+        editIndex = null;
+    }
+
+    // Загрузка выбранного шаблона d0sl
+    function loadTemplate() {
+        const tmplKey = document.getElementById('templateSelect').value;
+        if (!tmplKey) return;
+        const templates = {
+            'CheckChanges': {
+                name: 'CheckChanges',
+                type: 'rule',
+                version: '1.0',
+                description: 'Модель координации мэрии и подрядчика: назначение подрядчика, уведомления, контроль сроков.',
+                code: `model CheckChanges def\n  use GeneralDSL from sandbox.a_model.GeneralDSL\n  use WorkWithChanges from sandbox.semantic.WorkWithChanges\n  use OrdersDSL from sandbox.a_model.OrdersDSL\n  use MailDSL from sandbox.a_model.MailDSL\n  use ContractorsDSL from sandbox.a_model.ContractorsDSL\n  use ParametersDSL from sandbox.a_model.ParametersDSL\n   \n  def start() means\n    check all\n      OrdersDSL.обновить все заказы()\n      проверить изменения()\n    end\n  end def\n   \n  def проверить изменения() means\n    check all\n      var время ожидания = 10\n      GeneralDSL.ожидание(время ожидания)\n      var сегодняшний день = OrdersDSL.сегодня()\n      var резервы = OrdersDSL.получить все заказы()\n      var истина = true\n      for all резерв in резервы\n        проверить исполнение(резерв, сегодняшний день)\n      for all резерв in резервы\n        if not OrdersDSL.проверить заказ на изменения(резерв) then\n          резерв не совпал(резерв, сегодняшний день)\n        end\n      WorkWithChanges.start(истина, "Изменений не найдено.")\n    end\n  end def\n   \n  def резерв не совпал(заказ : Заказ, текущий день : Интервал) means\n    check all\n      var изменённый параметр = OrdersDSL.получить изменённый параметр(заказ)\n      GeneralDSL.вывод в лог(изменённый параметр)\n      var новое значение = OrdersDSL.получить параметр заказа(заказ, изменённый параметр)\n      OrdersDSL.обновить заказ(заказ)\n      var ИД = OrdersDSL.получить параметр заказа(заказ, "ИД")\n      var ложь = false\n      GeneralDSL.вывод в лог("В задаче №" + ИД + " изменился параметр " + изменённый параметр + ". Новое значение - " + новое значение + ".")\n      var текущая дата = OrdersDSL.начало интервала(текущий день)\n      if изменённый параметр == "Статус" and новое значение == "Начата" then\n        OrdersDSL.изменить параметр в базе заказов(ИД, "Дата_начала_факт", текущая дата)\n      end\n      if изменённый параметр == "Статус" and новое значение == "Завершена" then\n        завершение заказа(ИД, текущая дата)\n      end\n      WorkWithChanges.start(ложь, ИД)\n    end\n  end def\n   \n  def проверить исполнение(заказ : Заказ, текущий день : Интервал) means\n    check all\n      var текущая дата = OrdersDSL.начало интервала(текущий день)\n      var даты заказа = OrdersDSL.получить интервал из заказа(заказ)\n      var начало заказа = OrdersDSL.начало интервала(даты заказа)\n      var остаток до дэдлайна = OrdersDSL.создать интервал(текущая дата, начало заказа)\n      var имя подрядчика = OrdersDSL.получить параметр заказа(заказ, "Подрядчик")\n      var статус = OrdersDSL.получить параметр заказа(заказ, "Статус")\n      var ИД = OrdersDSL.получить параметр заказа(заказ, "ИД")\n      var параметры = ParametersDSL.создать параметры()\n      ParametersDSL.добавить параметр(параметры, "Наименование", имя подрядчика, "0")\n      var подрядчики = ParametersDSL.получить список подрядчиков по параметрам(параметры)\n      MailDSL.записать получателя("haranhoy@mail.ru")\n      if OrdersDSL.сравнение интервалов(текущий день, даты заказа) == "=" and статус == "Запланирована" then\n        MailDSL.отправить сообщение("Уведомление Заказчику. Просроченная задача", "Задача №" + ИД + " не начата вовремя!")\n      end\n      for all подрядчик in подрядчики\n        получить адрес подрядчика(подрядчик, параметры)\n      var адрес подрядчика = ParametersDSL.получить значение параметра(параметры, "Адрес")\n      MailDSL.записать получателя(адрес подрядчика)\n      if OrdersDSL.длина интервала(остаток до дэдлайна) == 3 then\n        MailDSL.отправить сообщение("Уведомление Подрядчику. Близится начало выполнения задачи", "Начало выполнения задачи №" + ИД + " - через 3 дня.")\n      end\n    end\n  end def\n   \n  def получить адрес подрядчика(подрядчик : Подрядчик, параметры : Параметры) means\n    check all\n      var адрес = ContractorsDSL.получить свойство подрядчика(подрядчик, "Адрес")\n      ParametersDSL.добавить параметр(параметры, "Адрес", адрес, "0")\n    end\n  end def\n   \n  def завершение заказа(ИД : string, текущая дата : string) means\n    check all\n      OrdersDSL.изменить параметр в базе заказов(ИД, "Дата_окончания_факт", текущая дата)\n      MailDSL.записать получателя("haranhoy@mail.ru")\n      MailDSL.отправить сообщение("Уведомление Контролёру. Требуется контроль", "Задача №" + ИД + " была завершена. Требуется контроль.")\n    end\n  end def\nend CheckChanges`
+            },
+            'NetworkSecurity': {
+                name: 'NetworkSecurity',
+                type: 'rule',
+                version: '1.0',
+                description: 'Пример для кибербезопасности: мониторинг сетевого трафика и реагирование на DDoS‑атаки.',
+                code: `model NetworkSecurity def\n  use CyberSecurity from smartcity.security.CyberSecurity\n  def monitor_network_traffic() means\n    check all\n      var traffic = CyberSecurity.monitor_traffic(Network)\n      if traffic > 50000 then\n        alert("DDoS detected on Traffic Control System")\n        CyberSecurity.block_ip(Network, "192.168.100.1")\n      end\n    end\n  end def\nend NetworkSecurity`
+            },
+            'PatchManagement': {
+                name: 'PatchManagement',
+                type: 'rule',
+                version: '1.0',
+                description: 'Пример автоматического патч‑менеджмента для серверов города.',
+                code: `model PatchManagement def\n  use CyberSecurity from smartcity.security.CyberSecurity\n  def update_vulnerable_servers() means\n    check all\n      var server1 = Server.get_by_name("CityServer1")\n      var server2 = Server.get_by_name("CityServer2")\n      if CyberSecurity.check_vulnerability(server1) then\n        CyberSecurity.patch(server1)\n        alert("Patch applied to CityServer1")\n      end\n      if CyberSecurity.check_vulnerability(server2) then\n        CyberSecurity.patch(server2)\n        alert("Patch applied to CityServer2")\n      end\n    end\n  end def\nend PatchManagement`
+            },
+            'IncidentResponse': {
+                name: 'IncidentResponse',
+                type: 'rule',
+                version: '1.0',
+                description: 'Пример реакции на инцидент несанкционированного доступа.',
+                code: `model IncidentResponse def\n  use CyberSecurity from smartcity.security.CyberSecurity\n  def respond_to_unauthorized_access() means\n    check all\n      alert("Unauthorized access detected")\n      CyberSecurity.block_ip(Network, "192.168.1.100")\n      CyberSecurity.enforce_security_policy(PersonalData)\n    end\n  end def\nend IncidentResponse`
+            }
+        };
+        const tmpl = templates[tmplKey];
+        if (tmpl) {
+            document.getElementById('name').value = tmpl.name;
+            document.getElementById('type').value = tmpl.type;
+            document.getElementById('version').value = tmpl.version;
+            document.getElementById('description').value = tmpl.description;
+            document.getElementById('code').value = tmpl.code;
+            document.getElementById('formTitle').textContent = 'Создание нового артефакта (шаблон)';
+            document.getElementById('saveButton').textContent = 'Сохранить';
+        }
+    }
+
+    // Инициализация
+    document.addEventListener('DOMContentLoaded', () => {
+        loadRules();
+        // Заполнить верхнюю панель навигации и проверить авторизацию
+        const userStr = localStorage.getItem('sigmaUser');
+        if (!userStr) {
+            window.location.href = 'index.html';
+            return;
+        }
+        try {
+            const user = JSON.parse(userStr);
+            const env = user.env || 'development';
+            const envLabel = env === 'development' ? 'Среда разработки' : 'Среда исполнения';
+            const bar = document.getElementById('topBar');
+            bar.textContent = 'Пользователь: ' + user.name + ' (' + user.org + '), ' + envLabel;
+            const homeBtn = document.createElement('button');
+            homeBtn.textContent = 'На главную';
+            homeBtn.className = 'top-btn home';
+            homeBtn.onclick = () => { window.location.href = 'sigma_mvp_interface.html'; };
+            const logoutBtn = document.createElement('button');
+            logoutBtn.textContent = 'Выйти';
+            logoutBtn.className = 'top-btn logout';
+            logoutBtn.onclick = () => {
+                localStorage.removeItem('sigmaUser');
+                window.location.href = 'index.html';
+            };
+            bar.appendChild(document.createTextNode(' '));
+            bar.appendChild(homeBtn);
+            bar.appendChild(logoutBtn);
+        } catch (e) { console.error(e); }
+    });
+</script>
+</body>
+</html>

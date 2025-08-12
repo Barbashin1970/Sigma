@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Цифровые объекты – Sigma MVP</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin:0; padding:0; background:#f7f7f7; color:#333; }
+        header { background:#37474f; color:#fff; padding:20px; text-align:center; }
+        h1 { margin:0; font-size:24px; }
+        .container { max-width:1200px; margin:0 auto; padding:20px; }
+        .section { background:#fff; padding:20px; margin-bottom:20px; border-radius:4px; box-shadow:0 2px 4px rgba(0,0,0,0.1); }
+        label { display:block; margin-top:10px; font-weight:bold; }
+        input[type="text"], select { width:100%; padding:8px; border:1px solid #ccc; border-radius:4px; margin-top:5px; }
+        .btn { padding:8px 12px; border:none; border-radius:4px; cursor:pointer; background:#37474f; color:#fff; font-size:14px; margin-top:10px; }
+        table { width:100%; border-collapse:collapse; margin-top:10px; }
+        th, td { border:1px solid #ddd; padding:8px; }
+        th { background:#f1f1f1; }
+        .small-text { font-size:12px; color:#555; }
+        .modal { position:fixed; top:0; left:0; right:0; bottom:0; background:rgba(0,0,0,0.5); display:none; align-items:center; justify-content:center; }
+        .modal-content { background:#fff; padding:20px; border-radius:4px; max-width:600px; width:90%; }
+
+        /* Верхняя панель для пользовательской информации и навигации */
+        .top-btn {
+            padding: 6px 10px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+            margin-left: 8px;
+        }
+        .top-btn.home { background-color: #0277bd; color: #fff; }
+        .top-btn.logout { background-color: #c62828; color: #fff; }
+    </style>
+</head>
+<body>
+<header>
+    <h1>Управление цифровыми объектами</h1>
+    <div id="topBar" style="margin-top:10px;"></div>
+</header>
+<div class="container">
+    <div class="section">
+        <p class="small-text">
+            В этом разделе реализованы функции создания, редактирования и удаления цифровых объектов, а также
+            предварительный просмотр d0sl‑описания и работа с шаблонами. Вы можете создать новый объект
+            типа «Школа», «Тепловой узел» или «Мост», сохранить его как шаблон и сгенерировать тестовые
+            экземпляры. Логика объектов задаётся на основе выбранных атрибутов,
+            что соответствует функциональным требованиям MVP по формированию и повторному использованию ЦО.
+        </p>
+    </div>
+    <!-- Форма создания/редактирования -->
+    <div class="section">
+        <h2 id="formTitle">Создание цифрового объекта</h2>
+        <label for="typeSelect">Тип объекта</label>
+        <select id="typeSelect"></select>
+        <div style="margin-top:5px;">
+            <input type="text" id="newTypeInput" placeholder="Новый тип (например, Парк)" style="width:70%; padding:6px; border:1px solid #ccc; border-radius:4px; font-size:14px;">
+            <button class="btn" style="margin-left:5px;" onclick="addNewType()">Добавить тип</button>
+        </div>
+        <label for="nameInput">Название</label>
+        <input type="text" id="nameInput" placeholder="Например, Школа №10">
+        <label for="attrInput">Дополнительные атрибуты (ключ=значение, через запятую)</label>
+        <input type="text" id="attrInput" placeholder="адрес=ул. Ленина 1, статус=активен">
+
+        <!-- Поле для ввода d0sl‑правил. Отображается для субъектов управления и отделов -->
+        <div id="dslSection" style="display:none; margin-top:10px;">
+            <label for="dslRulesInput">Правила (d0sl)</label>
+            <textarea id="dslRulesInput" rows="6" style="width:100%; padding:8px; border:1px solid #ccc; border-radius:4px;" placeholder="Введите d0sl-правила для объекта"></textarea>
+            <button class="btn" type="button" style="margin-top:5px;" onclick="insertSampleDSL()">Заполнить пример d0sl</button>
+        </div>
+        <button class="btn" id="saveBtn" onclick="saveObject()">Сохранить объект</button>
+        <button class="btn" id="previewBtn" onclick="previewObject()" disabled>Предпросмотр d0sl</button>
+        <button class="btn" id="templateBtn" onclick="saveTemplate()" disabled>Сохранить как шаблон</button>
+    </div>
+    <!-- Список объектов -->
+    <div class="section">
+        <h2>Список объектов</h2>
+        <table id="objectsTable">
+            <thead>
+            <tr><th>ID</th><th>Тип</th><th>Название</th><th>Атрибуты</th><th>Действия</th></tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+        <button class="btn" onclick="generateTestObjects()">Создать тестовые объекты</button>
+    </div>
+    <!-- Шаблоны -->
+    <div class="section">
+        <h2>Шаблоны объектов</h2>
+        <table id="templatesTable">
+            <thead><tr><th>Название шаблона</th><th>Тип</th><th>Атрибуты</th><th>Действия</th></tr></thead>
+            <tbody></tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Модальное окно для предпросмотра d0sl -->
+<div class="modal" id="modal">
+    <div class="modal-content">
+        <h3>Предпросмотр d0sl</h3>
+        <pre id="dslPreview" style="white-space:pre-wrap; background:#f7f7f7; padding:10px; border:1px solid #ddd;"></pre>
+        <button class="btn" onclick="closeModal()">Закрыть</button>
+    </div>
+</div>
+
+<script>
+    // Загрузка данных из localStorage
+    let objects = JSON.parse(localStorage.getItem('sigmaObjects') || '[]');
+    let templates = JSON.parse(localStorage.getItem('sigmaTemplates') || '[]');
+    let editId = null;
+
+    // Предопределённые типы объектов (для MVP). Если в localStorage уже есть список типов, используем его.
+    const initialTypes = [
+        'Школа', 'Тепловой узел', 'Мост', 'Река', 'Озеро', 'Парк', 'Дорога', 'Тротуар', 'Велодорожка', 'Рынок',
+        'Гараж техники', 'Мусоровоз', 'Автобус', 'Площадь', 'Остановка', 'Стадион', 'Больница', 'Электроподстанция', 'Фонтан', 'Депо',
+        // Субъекты управления и отделы
+        'СУ: Мэрия', 'СУ: МУП', 'СУ: Подрядчик', 'Отдел: Финансовый', 'Отдел: Плановый', 'Отдел: Администрация города', 'Отдел: Администрация района'
+    ];
+    let objectTypes = [];
+    function loadObjectTypes() {
+        try {
+            const typesStr = localStorage.getItem('sigmaObjectTypes');
+            if (typesStr) {
+                objectTypes = JSON.parse(typesStr);
+            } else {
+                objectTypes = initialTypes.slice();
+                localStorage.setItem('sigmaObjectTypes', JSON.stringify(objectTypes));
+            }
+        } catch (e) {
+            objectTypes = initialTypes.slice();
+        }
+    }
+
+    // Заполнение списка типов в селекте
+    function populateTypeSelect() {
+        const select = document.getElementById('typeSelect');
+        select.innerHTML = '';
+        const placeholder = document.createElement('option');
+        placeholder.value = '';
+        placeholder.textContent = '— выберите тип —';
+        select.appendChild(placeholder);
+        objectTypes.forEach(t => {
+            const opt = document.createElement('option');
+            opt.value = t;
+            opt.textContent = t;
+            select.appendChild(opt);
+        });
+    }
+
+    // Добавление нового типа в список
+    function addNewType() {
+        const input = document.getElementById('newTypeInput');
+        const newType = input.value.trim();
+        if (!newType) {
+            alert('Введите название нового типа.');
+            return;
+        }
+        if (objectTypes.includes(newType)) {
+            alert('Такой тип уже существует.');
+            input.value = '';
+            return;
+        }
+        objectTypes.push(newType);
+        localStorage.setItem('sigmaObjectTypes', JSON.stringify(objectTypes));
+        populateTypeSelect();
+        input.value = '';
+        alert('Тип "' + newType + '" добавлен.');
+    }
+
+    function renderObjects() {
+        const tbody = document.querySelector('#objectsTable tbody');
+        tbody.innerHTML = '';
+        objects.forEach(obj => {
+            const tr = document.createElement('tr');
+            tr.innerHTML = `<td>${obj.id}</td><td>${obj.type}</td><td>${obj.name}</td><td>${formatAttributes(obj.attrs)}</td>`;
+            const actions = document.createElement('td');
+            const editBtn = document.createElement('button');
+            editBtn.textContent = 'Редактировать';
+            editBtn.className = 'btn';
+            editBtn.onclick = () => editObject(obj.id);
+            const delBtn = document.createElement('button');
+            delBtn.textContent = 'Удалить';
+            delBtn.className = 'btn';
+            delBtn.style.marginLeft = '5px';
+            delBtn.onclick = () => deleteObject(obj.id);
+            actions.appendChild(editBtn);
+            actions.appendChild(delBtn);
+            tr.appendChild(actions);
+            tbody.appendChild(tr);
+        });
+        updateTemplateSection();
+    }
+
+    function formatAttributes(attrs) {
+        return Object.keys(attrs).map(k => k + '=' + attrs[k]).join(', ');
+    }
+
+    function saveObject() {
+        const type = document.getElementById('typeSelect').value;
+        const name = document.getElementById('nameInput').value.trim();
+        const attrStr = document.getElementById('attrInput').value.trim();
+        const rules = document.getElementById('dslRulesInput').value.trim();
+        if (!type || !name) {
+            alert('Пожалуйста, выберите тип и заполните название.');
+            return;
+        }
+        const attrs = {};
+        if (attrStr) {
+            attrStr.split(',').forEach(pair => {
+                const [key,val] = pair.split('=');
+                if (key && val) attrs[key.trim()] = val.trim();
+            });
+        }
+        if (editId) {
+            // обновление существующего
+            const idx = objects.findIndex(o => o.id === editId);
+            objects[idx] = {id: editId, type, name, attrs, rules};
+            editId = null;
+            document.getElementById('formTitle').textContent = 'Создание цифрового объекта';
+        } else {
+            const id = 'obj_' + Date.now();
+            objects.push({id, type, name, attrs, rules});
+        }
+        // сохранить в localStorage
+        localStorage.setItem('sigmaObjects', JSON.stringify(objects));
+        // очистить форму
+        document.getElementById('typeSelect').value = '';
+        document.getElementById('nameInput').value = '';
+        document.getElementById('attrInput').value = '';
+        document.getElementById('dslRulesInput').value = '';
+        document.getElementById('dslSection').style.display = 'none';
+        document.getElementById('previewBtn').disabled = true;
+        document.getElementById('templateBtn').disabled = true;
+        renderObjects();
+    }
+
+    function editObject(id) {
+        const obj = objects.find(o => o.id === id);
+        if (!obj) return;
+        editId = id;
+        document.getElementById('formTitle').textContent = 'Редактирование цифрового объекта';
+        document.getElementById('typeSelect').value = obj.type;
+        document.getElementById('nameInput').value = obj.name;
+        document.getElementById('attrInput').value = formatAttributes(obj.attrs);
+        document.getElementById('previewBtn').disabled = false;
+        document.getElementById('templateBtn').disabled = false;
+        // Отобразить секцию d0sl‑правил, если тип соответствует субъекту управления, и подставить сохранённые правила
+        const dslSection = document.getElementById('dslSection');
+        if (obj.type.startsWith('СУ:') || obj.type.startsWith('Отдел')) {
+            dslSection.style.display = 'block';
+            document.getElementById('dslRulesInput').value = obj.rules || '';
+        } else {
+            dslSection.style.display = 'none';
+            document.getElementById('dslRulesInput').value = '';
+        }
+    }
+
+    function deleteObject(id) {
+        if (!confirm('Удалить объект?')) return;
+        objects = objects.filter(o => o.id !== id);
+        localStorage.setItem('sigmaObjects', JSON.stringify(objects));
+        renderObjects();
+    }
+
+    function previewObject() {
+        const type = document.getElementById('typeSelect').value;
+        const name = document.getElementById('nameInput').value.trim();
+        const attrs = {};
+        document.getElementById('attrInput').value.trim().split(',').forEach(pair => {
+            const [key,val] = pair.split('=');
+            if (key && val) attrs[key.trim()] = val.trim();
+        });
+        const id = editId || 'obj_preview';
+        // Используем содержимое dslRulesInput, если оно заполнено, иначе генерируем d0sl на основе атрибутов
+        let dsl;
+        const userRules = document.getElementById('dslRulesInput').value.trim();
+        if (userRules) {
+            dsl = userRules;
+        } else {
+            dsl = generateDSL({id, type, name, attrs});
+        }
+        document.getElementById('dslPreview').textContent = dsl;
+        document.getElementById('modal').style.display = 'flex';
+    }
+
+    function generateDSL(obj) {
+        // Если у объекта есть пользовательские d0sl‑правила, возвращаем их для предпросмотра.
+        if (obj.rules && obj.rules.trim()) {
+            return obj.rules;
+        }
+        // Иначе генерируем простое d0sl-like описание на основе атрибутов
+        let dsl = `object ${obj.id} {\n`;
+        dsl += `  type: "${obj.type}";\n`;
+        dsl += `  name: "${obj.name}";\n`;
+        Object.keys(obj.attrs).forEach(k => {
+            dsl += `  ${k}: "${obj.attrs[k]}";\n`;
+        });
+        dsl += '}';
+        return dsl;
+    }
+
+    function closeModal() {
+        document.getElementById('modal').style.display = 'none';
+    }
+
+    function saveTemplate() {
+        const type = document.getElementById('typeSelect').value;
+        const name = document.getElementById('nameInput').value.trim();
+        const attrs = {};
+        document.getElementById('attrInput').value.trim().split(',').forEach(pair => {
+            const [key,val] = pair.split('=');
+            if (key && val) attrs[key.trim()] = val.trim();
+        });
+        const templateName = prompt('Введите название шаблона:', name + ' шаблон');
+        if (!templateName) return;
+        templates.push({templateName, type, attrs});
+        localStorage.setItem('sigmaTemplates', JSON.stringify(templates));
+        updateTemplateSection();
+    }
+
+    function updateTemplateSection() {
+        const tbody = document.querySelector('#templatesTable tbody');
+        tbody.innerHTML = '';
+        templates.forEach((tpl, idx) => {
+            const tr = document.createElement('tr');
+            tr.innerHTML = `<td>${tpl.templateName}</td><td>${tpl.type}</td><td>${formatAttributes(tpl.attrs)}</td>`;
+            const tdActions = document.createElement('td');
+            const applyBtn = document.createElement('button');
+            applyBtn.textContent = 'Применить';
+            applyBtn.className = 'btn';
+            applyBtn.onclick = () => applyTemplate(idx);
+            const delBtn = document.createElement('button');
+            delBtn.textContent = 'Удалить';
+            delBtn.className = 'btn';
+            delBtn.style.marginLeft = '5px';
+            delBtn.onclick = () => deleteTemplate(idx);
+            tdActions.appendChild(applyBtn);
+            tdActions.appendChild(delBtn);
+            tr.appendChild(tdActions);
+            tbody.appendChild(tr);
+        });
+    }
+
+    function applyTemplate(index) {
+        const tpl = templates[index];
+        document.getElementById('typeSelect').value = tpl.type;
+        document.getElementById('nameInput').value = '';
+        document.getElementById('attrInput').value = formatAttributes(tpl.attrs);
+        document.getElementById('previewBtn').disabled = false;
+        document.getElementById('templateBtn').disabled = false;
+        // При применении шаблона очищаем d0sl‑секцию
+        document.getElementById('dslRulesInput').value = '';
+        document.getElementById('dslSection').style.display = 'none';
+    }
+
+    function deleteTemplate(index) {
+        if (!confirm('Удалить шаблон?')) return;
+        templates.splice(index,1);
+        localStorage.setItem('sigmaTemplates', JSON.stringify(templates));
+        updateTemplateSection();
+    }
+
+    function generateTestObjects() {
+        if (!confirm('Создать 3 тестовых объекта?')) return;
+        // Список фиктивных улиц Новосибирска для генерации адресов
+        const streets = ['ул. Ленина', 'ул. Красный проспект', 'ул. Станционная', 'ул. Фрунзе', 'ул. Немировича-Данченко'];
+        for (let i = 0; i < 3; i++) {
+            // Выбираем тип из списка доступных типов по кругу
+            const type = objectTypes[(objects.length + i) % objectTypes.length];
+            const id = 'obj_' + Date.now() + '_' + i;
+            const name = type + ' тест ' + (objects.length + 1);
+            const street = streets[Math.floor(Math.random() * streets.length)];
+            const number = Math.floor(Math.random() * 100) + 1;
+            const attrs = {
+                адрес: 'Новосибирск, ' + street + ', ' + number,
+                статус: 'тест'
+            };
+            objects.push({ id, type, name, attrs });
+        }
+        localStorage.setItem('sigmaObjects', JSON.stringify(objects));
+        renderObjects();
+    }
+
+    // При изменении полей активировать кнопки предпросмотра и шаблона
+    document.getElementById('typeSelect').addEventListener('change', () => {
+        document.getElementById('previewBtn').disabled = false;
+        document.getElementById('templateBtn').disabled = false;
+        // Показываем или скрываем секцию ввода d0sl‑правил для субъектов управления и отделов
+        const selectedType = document.getElementById('typeSelect').value;
+        const dslSection = document.getElementById('dslSection');
+        if (selectedType && (selectedType.startsWith('СУ:') || selectedType.startsWith('Отдел'))) {
+            dslSection.style.display = 'block';
+        } else {
+            dslSection.style.display = 'none';
+            // Очищаем поле правил, если тип не предназначен для d0sl-логики
+            document.getElementById('dslRulesInput').value = '';
+        }
+    });
+    document.getElementById('nameInput').addEventListener('input', () => {
+        document.getElementById('previewBtn').disabled = false;
+        document.getElementById('templateBtn').disabled = false;
+    });
+    document.getElementById('attrInput').addEventListener('input', () => {
+        document.getElementById('previewBtn').disabled = false;
+        document.getElementById('templateBtn').disabled = false;
+    });
+
+    // Первичная отрисовка
+    renderObjects();
+
+    // Загрузить список типов и заполнить селект при загрузке документа
+    document.addEventListener('DOMContentLoaded', () => {
+        loadObjectTypes();
+        populateTypeSelect();
+    });
+
+    // Проверка авторизации и заполнение верхней панели
+    document.addEventListener('DOMContentLoaded', () => {
+        const userStr = localStorage.getItem('sigmaUser');
+        if (!userStr) {
+            window.location.href = 'index.html';
+            return;
+        }
+        try {
+            const user = JSON.parse(userStr);
+            const env = user.env || 'development';
+            const envLabel = env === 'development' ? 'Среда разработки' : 'Среда исполнения';
+            const bar = document.getElementById('topBar');
+            bar.innerHTML = 'Пользователь: ' + user.name + ' (' + user.org + '), ' + envLabel;
+            const homeBtn = document.createElement('button');
+            homeBtn.textContent = 'На главную';
+            homeBtn.className = 'top-btn home';
+            homeBtn.onclick = () => { window.location.href = 'sigma_mvp_interface.html'; };
+            const logoutBtn = document.createElement('button');
+            logoutBtn.textContent = 'Выйти';
+            logoutBtn.className = 'top-btn logout';
+            logoutBtn.onclick = () => {
+                localStorage.removeItem('sigmaUser');
+                window.location.href = 'index.html';
+            };
+            bar.appendChild(homeBtn);
+            bar.appendChild(logoutBtn);
+        } catch (e) {
+            console.error(e);
+        }
+    });
+
+    // Вставка примера d0sl‑правил для субъектов управления
+    function insertSampleDSL() {
+        /*
+         * Пример д0sl‑модели для взаимодействия между заказчиком (мэрия) и подрядчиком.
+         * Эта модель демонстрирует назначение подрядчика, контроль сроков, уведомления
+         * и проверку изменения статусов задач в городской инфраструктуре. Она построена
+         * на основе 4‑уровневой онтологической модели, где определены правила,
+         * прецеденты и обработка вероятностных событий.
+         */
+        const sample = `model CheckChanges def\n  use GeneralDSL from sandbox.a_model.GeneralDSL\n  use WorkWithChanges from sandbox.semantic.WorkWithChanges\n  use OrdersDSL from sandbox.a_model.OrdersDSL\n  use MailDSL from sandbox.a_model.MailDSL\n  use ContractorsDSL from sandbox.a_model.ContractorsDSL\n  use ParametersDSL from sandbox.a_model.ParametersDSL\n   \n  def start() means\n    check all\n      OrdersDSL.обновить все заказы()\n      проверить изменения()\n    end\n  end def\n   \n  def проверить изменения() means\n    check all\n      var время ожидания = 10\n      GeneralDSL.ожидание(время ожидания)\n      var сегодняшний день = OrdersDSL.сегодня()\n       \n      var резервы = OrdersDSL.получить все заказы()\n      var истина = true\n       \n      for all резерв in резервы\n        проверить исполнение(резерв, сегодняшний день)\n       \n      for all резерв in резервы\n        if not OrdersDSL.проверить заказ на изменения(резерв) then\n          резерв не совпал(резерв, сегодняшний день)\n        end\n       \n      WorkWithChanges.start(истина, "Изменений не найдено.")\n    end\n  end def\n   \n  def резерв не совпал(заказ : Заказ, текущий день : Интервал) means\n    check all\n      var изменённый параметр = OrdersDSL.получить изменённый параметр(заказ)\n      GeneralDSL.вывод в лог(изменённый параметр)\n      var новое значение = OrdersDSL.получить параметр заказа(заказ, изменённый параметр)\n      OrdersDSL.обновить заказ(заказ)\n      var ИД = OrdersDSL.получить параметр заказа(заказ, "ИД")\n      var ложь = false\n      GeneralDSL.вывод в лог("В задаче №" + ИД+ " изменился параметр "+ изменённый параметр+ ". Новое значение - "+ новое значение+ ".")\n       \n      var текущая дата = OrdersDSL.начало интервала(текущий день)\n      if изменённый параметр == "Статус" and новое значение == "Начата" then\n        OrdersDSL.изменить параметр в базе заказов(ИД, "Дата_начала_факт", текущая дата)\n      end\n      if изменённый параметр == "Статус" and новое значение == "Завершена" then\n        завершение заказа(ИД, текущая дата)\n      end\n       \n      WorkWithChanges.start(ложь, ИД)\n    end\n  end def\n   \n  def проверить исполнение(заказ : Заказ, текущий день : Интервал) means\n    check all\n      var текущая дата = OrdersDSL.начало интервала(текущий день)\n      var даты заказа = OrdersDSL.получить интервал из заказа(заказ)\n      var начало заказа = OrdersDSL.начало интервала(даты заказа)\n      var остаток до дэдлайна = OrdersDSL.создать интервал(текущая дата, начало заказа)\n      var имя подрядчика = OrdersDSL.получить параметр заказа(заказ, "Подрядчик")\n      var статус = OrdersDSL.получить параметр заказа(заказ, "Статус")\n      var ИД = OrdersDSL.получить параметр заказа(заказ, "ИД")\n      var параметры = ParametersDSL.создать параметры()\n      ParametersDSL.добавить параметр(параметры, "Наименование", имя подрядчика, "0")\n      var подрядчики = ParametersDSL.получить список подрядчиков по параметрам(параметры)\n       \n      MailDSL.записать получателя("haranhoy@mail.ru")\n      if OrdersDSL.сравнение интервалов(текущий день, даты заказа) == "=" and статус == "Запланирована" then\n        MailDSL.отправить сообщение("Уведомление Заказчику. Просроченная задача", "Задача №" + ИД+ " не начата вовремя!")\n      end\n       \n      for all подрядчик in подрядчики\n        получить адрес подрядчика(подрядчик, параметры)\n      var адрес подрядчика = ParametersDSL.получить значение параметра(параметры, "Адрес")\n      MailDSL.записать получателя(адрес подрядчика)\n       \n      if OrdersDSL.длина интервала(остаток до дэдлайна) == 3 then\n        MailDSL.отправить сообщение("Уведомление Подрядчику. Близится начало выполнения задачи", "Начало выполнения задачи №" + ИД+ " - через 3 дня.")\n      end\n    end\n  end def\n   \n  def получить адрес подрядчика(подрядчик : Подрядчик, параметры : Параметры) means\n    check all\n      var адрес = ContractorsDSL.получить свойство подрядчика(подрядчик, "Адрес")\n      ParametersDSL.добавить параметр(параметры, "Адрес", адрес, "0")\n    end\n  end def\n   \n  def завершение заказа(ИД : string, текущая дата : string) means\n    check all\n      OrdersDSL.изменить параметр в базе заказов(ИД, "Дата_окончания_факт", текущая дата)\n       \n      MailDSL.записать получателя("haranhoy@mail.ru")\n      MailDSL.отправить сообщение("Уведомление Контролёру. Требуется контроль", "Задача №" + ИД+ " была завершена. Требуется контроль.")\n    end\n  end def\nend CheckChanges`;
+        document.getElementById('dslRulesInput').value = sample;
+    }
+</script>
+</body>
+</html>

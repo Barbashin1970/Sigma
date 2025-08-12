@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Импорт данных – Sigma MVP</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: #f7f7f7;
+            color: #333;
+        }
+        header {
+            background-color: #00695c;
+            color: #fff;
+            padding: 20px;
+            text-align: center;
+        }
+        h1 {
+            margin: 0;
+            font-size: 24px;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        .section {
+            background: #fff;
+            padding: 20px;
+            margin-bottom: 20px;
+            border-radius: 4px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .section h2 {
+            margin-top: 0;
+        }
+        button {
+            padding: 8px 12px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            background-color: #00695c;
+            color: white;
+            font-size: 14px;
+        }
+        button:disabled {
+            opacity: 0.5;
+            cursor: default;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+        th, td {
+            border: 1px solid #ddd;
+            padding: 8px;
+            text-align: left;
+        }
+        th {
+            background-color: #f1f1f1;
+        }
+        .small-text {
+            font-size: 12px;
+            color: #555;
+        }
+        .toggle {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            cursor: pointer;
+        }
+
+        /* Верхняя панель для пользовательской информации и навигации */
+        .top-btn {
+            padding: 6px 10px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+            margin-left: 8px;
+        }
+        .top-btn.home { background-color: #0277bd; color: #fff; }
+        .top-btn.logout { background-color: #c62828; color: #fff; }
+    </style>
+</head>
+<body>
+<header>
+    <h1>Импорт и подготовка данных</h1>
+    <div id="topBar" style="margin-top:10px;"></div>
+</header>
+<div class="container">
+    <div class="section">
+        <p class="small-text">
+            Раздел демонстрирует функции импорта данных из внешних источников, валидации, агрегации и расчёта полноты, как описано
+            в функциональных требованиях MVP. Используя кнопки ниже, вы можете эмулировать получение данных из различных
+            систем (экологический мониторинг, оптоволоконные датчики, цифровые теплосети, видеодетекторы, платформа АРХИ и
+            система «Умный геном»). Далее доступны инструменты для проверки структуры данных, объединения
+            сведений по объектам и оценки полноты информации.
+        </p>
+    </div>
+    <div class="section">
+        <h2>Импорт данных из источников</h2>
+        <div style="display:flex; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
+            <button onclick="importData('Эко-мониторинг')">Импорт Эко-мониторинг</button>
+            <button onclick="importData('Оптоволоконные датчики')">Импорт оптоволоконных датчиков</button>
+            <button onclick="importData('Тепловые модели')">Импорт тепловых моделей</button>
+            <button onclick="importData('Видеодетекторы')">Импорт видеодетекторов</button>
+            <button onclick="importData('Платформа АРХИ')">Импорт АРХИ</button>
+            <button onclick="importData('Умный геном')">Импорт умного генома</button>
+        </div>
+        <div id="importStatus" class="small-text">Нажмите кнопки для загрузки образцов данных.</div>
+        <table id="dataTable" style="display:none;">
+            <thead>
+            <tr>
+                <th>Источник</th><th>Объект</th><th>Параметр</th><th>Значение</th>
+            </tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+    </div>
+    <div class="section">
+        <h2>Проверка и консолидация данных</h2>
+        <button onclick="validateData()">Валидация данных</button>
+        <button onclick="aggregateData()">Агрегация данных</button>
+        <button onclick="calculateCompleteness()">Расчёт полноты данных</button>
+        <span class="toggle" onclick="toggleTelemetry()" style="margin-left:15px;">
+            <input type="checkbox" id="telemetryToggle"> Фоновый сбор телеметрии
+        </span>
+        <div id="processOutput" class="small-text" style="margin-top:10px;"></div>
+    </div>
+</div>
+
+<script>
+    // Хранилище импортированных данных
+    const importedData = [];
+
+    // Функция генерации случайных значений для примеров
+    function randomValue() {
+        return (Math.random() * 100).toFixed(1);
+    }
+
+    // Импорт данных из выбранного источника
+    function importData(source) {
+        // Списки параметров для каждого источника
+        const paramSets = {
+            'Эко-мониторинг': ['Шум','Загрязнение','Вибрация'],
+            'Оптоволоконные датчики': ['Вибрация','Деформация','Температура'],
+            'Тепловые модели': ['Температура','Давление','Потери тепла'],
+            'Видеодетекторы': ['Трафик','Пешеходы','События безопасности'],
+            'Платформа АРХИ': ['Индекс соответствия','Отклонение по срокам','Количество задач'],
+            'Умный геном': ['Индекс риска','Экспозиция','Активность']
+        };
+        const objectPrefixes = ['Школа №','Тепловой узел ','Мост ','Парк ','Рынок ','Река ','Озеро ','Площадь '];
+        const params = paramSets[source] || ['Показатель'];
+        const samples = [];
+        params.forEach(p => {
+            const prefix = objectPrefixes[Math.floor(Math.random()*objectPrefixes.length)];
+            const number = Math.floor(Math.random()*50)+1;
+            samples.push({object: prefix + number, param: p, value: randomValue()});
+        });
+        samples.forEach(s => {
+            importedData.push({source, object: s.object, param: s.param, value: s.value});
+        });
+        document.getElementById('importStatus').textContent = 'Импортировано ' + samples.length + ' записей из источника '+ source;
+        renderTable();
+    }
+
+    // Отобразить таблицу с данными
+    function renderTable() {
+        const table = document.getElementById('dataTable');
+        const tbody = table.querySelector('tbody');
+        tbody.innerHTML = '';
+        importedData.forEach(row => {
+            const tr = document.createElement('tr');
+            tr.innerHTML = `<td>${row.source}</td><td>${row.object}</td><td>${row.param}</td><td>${row.value}</td>`;
+            tbody.appendChild(tr);
+        });
+        table.style.display = importedData.length ? 'table' : 'none';
+    }
+
+    // Валидация данных (просто проверяет наличие всех полей)
+    function validateData() {
+        if (!importedData.length) {
+            document.getElementById('processOutput').textContent = 'Нет данных для валидации.';
+            return;
+        }
+        const invalid = importedData.filter(row => !row.source || !row.object || !row.param || !row.value);
+        if (invalid.length) {
+            document.getElementById('processOutput').textContent = 'Найдены записи с ошибками: ' + invalid.length;
+        } else {
+            document.getElementById('processOutput').textContent = 'Все записи успешно прошли валидацию.';
+        }
+    }
+
+    // Агрегация данных по объектам
+    function aggregateData() {
+        if (!importedData.length) {
+            document.getElementById('processOutput').textContent = 'Нет данных для агрегации.';
+            return;
+        }
+        // группировка по объекту
+        const groups = {};
+        importedData.forEach(row => {
+            if (!groups[row.object]) groups[row.object] = [];
+            groups[row.object].push(row);
+        });
+        let summary = 'Агрегация: найдено ' + Object.keys(groups).length + ' объектов.';
+        Object.keys(groups).forEach(obj => {
+            summary += ` \n - ${obj}: ${groups[obj].length} записей`;
+        });
+        document.getElementById('processOutput').textContent = summary;
+    }
+
+    // Расчёт полноты данных: доля объектов с полными данными
+    function calculateCompleteness() {
+        if (!importedData.length) {
+            document.getElementById('processOutput').textContent = 'Нет данных для расчёта полноты.';
+            return;
+        }
+        // считаем, что для каждого объекта должны быть три разных параметра: Шум, Температура, Вибрация
+        const requiredParams = ['Шум','Температура','Вибрация'];
+        const completenessByObj = {};
+        importedData.forEach(row => {
+            if (!completenessByObj[row.object]) completenessByObj[row.object] = new Set();
+            completenessByObj[row.object].add(row.param);
+        });
+        let completeCount = 0;
+        const total = Object.keys(completenessByObj).length;
+        Object.keys(completenessByObj).forEach(obj => {
+            if (requiredParams.every(p => completenessByObj[obj].has(p))) completeCount++;
+        });
+        const percent = ((completeCount/total)*100).toFixed(1);
+        document.getElementById('processOutput').textContent = 'Полнота данных: '+ completeCount +' из '+ total +' объектов имеют все параметры ('+ percent +'%).';
+    }
+
+    // Фоновый сбор телеметрии (эмуляция)
+    function toggleTelemetry() {
+        const checkbox = document.getElementById('telemetryToggle');
+        if (checkbox.checked) {
+            document.getElementById('processOutput').textContent = 'Фоновый сбор телеметрии включён. Система периодически обновляет данные.';
+        } else {
+            document.getElementById('processOutput').textContent = 'Фоновый сбор телеметрии отключён.';
+        }
+    }
+
+    // Проверка авторизации и заполнение верхней панели
+    document.addEventListener('DOMContentLoaded', () => {
+        const userStr = localStorage.getItem('sigmaUser');
+        if (!userStr) {
+            // перенаправление на страницу входа
+            window.location.href = 'index.html';
+            return;
+        }
+        try {
+            const user = JSON.parse(userStr);
+            const env = user.env || 'development';
+            const envLabel = env === 'development' ? 'Среда разработки' : 'Среда исполнения';
+            const bar = document.getElementById('topBar');
+            bar.innerHTML = 'Пользователь: ' + user.name + ' (' + user.org + '), ' + envLabel;
+            const homeBtn = document.createElement('button');
+            homeBtn.textContent = 'На главную';
+            homeBtn.className = 'top-btn home';
+            homeBtn.onclick = () => { window.location.href = 'sigma_mvp_interface.html'; };
+            const logoutBtn = document.createElement('button');
+            logoutBtn.textContent = 'Выйти';
+            logoutBtn.className = 'top-btn logout';
+            logoutBtn.onclick = () => {
+                localStorage.removeItem('sigmaUser');
+                window.location.href = 'index.html';
+            };
+            bar.appendChild(homeBtn);
+            bar.appendChild(logoutBtn);
+        } catch (e) {
+            console.error(e);
+        }
+    });
+</script>
+</body>
+</html>

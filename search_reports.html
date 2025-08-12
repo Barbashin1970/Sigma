@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Поиск и отчёты – Sigma MVP</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin:0; padding:0; background:#f7f7f7; color:#333; }
+        header { background:#455a64; color:#fff; padding:20px; text-align:center; }
+        h1 { margin:0; font-size:24px; }
+        .container { max-width:1200px; margin:0 auto; padding:20px; }
+        .section { background:#fff; padding:20px; margin-bottom:20px; border-radius:4px; box-shadow:0 2px 4px rgba(0,0,0,0.1); }
+        label { display:block; margin-top:10px; font-weight:bold; }
+        input[type="text"], select { width:100%; padding:8px; border:1px solid #ccc; border-radius:4px; margin-top:5px; }
+        .btn { padding:8px 12px; border:none; border-radius:4px; cursor:pointer; background:#455a64; color:#fff; font-size:14px; margin-top:10px; }
+        table { width:100%; border-collapse:collapse; margin-top:10px; }
+        th, td { border:1px solid #ddd; padding:8px; }
+        th { background:#f1f1f1; }
+        .card { border:1px solid #ddd; padding:10px; margin-bottom:10px; border-radius:4px; }
+        .small-text { font-size:12px; color:#555; }
+        .flex { display:flex; flex-wrap:wrap; gap:10px; }
+        .flex > div { flex:1; min-width:200px; }
+
+        /* Верхняя панель для пользовательской информации и навигации */
+        .top-btn {
+            padding: 6px 10px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+            margin-left: 8px;
+        }
+        .top-btn.home { background-color: #0277bd; color: #fff; }
+        .top-btn.logout { background-color: #c62828; color: #fff; }
+    </style>
+</head>
+<body>
+<header>
+    <h1>Поиск, отображение и отчётность</h1>
+    <div id="topBar" style="margin-top:10px;"></div>
+</header>
+<div class="container">
+    <div class="section">
+        <p class="small-text">
+            Этот раздел демонстрирует функции структурного поиска по цифровым объектам, отображения результатов
+            в различных форматах и генерации отчётов по шаблонам. Поиск позволяет фильтровать объекты по типу,
+            имени и атрибутам; результаты можно просмотреть в виде таблицы или карточек. Отчёты формируются
+            на основе выбранных полей, как описано в требованиях MVP.
+        </p>
+    </div>
+    <!-- Форма поиска -->
+    <div class="section">
+        <h2>Поиск объектов</h2>
+        <div class="flex">
+            <div>
+                <label for="searchType">Тип объекта</label>
+                <select id="searchType">
+                    <!-- Типы объектов будут заполнены динамически -->
+                </select>
+            </div>
+            <div>
+                <label for="searchName">Название содержит</label>
+                <input type="text" id="searchName" placeholder="Например, №10">
+            </div>
+            <div>
+                <label for="searchAttr">Атрибут содержит</label>
+                <input type="text" id="searchAttr" placeholder="Например, статус=активен">
+            </div>
+        </div>
+        <button class="btn" onclick="performSearch()">Найти</button>
+        <span style="margin-left:20px;">Представление: 
+            <label><input type="radio" name="viewMode" value="table" checked onchange="renderResults()"> Таблица</label>
+            <label style="margin-left:10px;"><input type="radio" name="viewMode" value="cards" onchange="renderResults()"> Карточки</label>
+        </span>
+    </div>
+    <!-- Результаты поиска -->
+    <div class="section" id="resultsSection" style="display:none;">
+        <h2>Результаты поиска</h2>
+        <div id="resultsContainer"></div>
+    </div>
+    <!-- Шаблоны отчётов -->
+    <div class="section">
+        <h2>Шаблоны отчётов</h2>
+        <p class="small-text">Создайте шаблон, выбрав поля, которые должны быть включены в отчёт. Затем примените шаблон к выбранному объекту.</p>
+        <div class="flex">
+            <div>
+                <label for="templateName">Название шаблона</label>
+                <input type="text" id="templateName" placeholder="Например, краткий отчёт">
+            </div>
+            <div style="flex:2;">
+                <label>Поля для включения</label>
+                <div>
+                    <label><input type="checkbox" id="fieldType" checked> Тип</label>
+                    <label style="margin-left:10px;"><input type="checkbox" id="fieldName" checked> Название</label>
+                    <label style="margin-left:10px;"><input type="checkbox" id="fieldAttrs" checked> Атрибуты</label>
+                    <label style="margin-left:10px;"><input type="checkbox" id="fieldCompleteness"> Полнота</label>
+                </div>
+            </div>
+        </div>
+        <button class="btn" onclick="saveReportTemplate()">Сохранить шаблон</button>
+        <h3 style="margin-top:20px;">Сохранённые шаблоны</h3>
+        <table id="reportTemplatesTable">
+            <thead><tr><th>Название</th><th>Поля</th><th>Действия</th></tr></thead>
+            <tbody></tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+    // Получаем объекты из localStorage
+    let objects = JSON.parse(localStorage.getItem('sigmaObjects') || '[]');
+    let reportTemplates = JSON.parse(localStorage.getItem('sigmaReportTemplates') || '[]');
+    let searchResults = [];
+
+    // Загрузка типов объектов для фильтра поиска
+    let objectTypes = [];
+    function loadObjectTypes() {
+        try {
+            const typesStr = localStorage.getItem('sigmaObjectTypes');
+            if (typesStr) {
+                objectTypes = JSON.parse(typesStr);
+            } else {
+                // Если список отсутствует, определяем базовые типы из имеющихся объектов
+                const set = new Set(objects.map(o => o.type));
+                objectTypes = Array.from(set);
+            }
+        } catch (e) {
+            objectTypes = [];
+        }
+    }
+    function populateSearchType() {
+        const select = document.getElementById('searchType');
+        select.innerHTML = '';
+        const anyOpt = document.createElement('option');
+        anyOpt.value = '';
+        anyOpt.textContent = 'Любой';
+        select.appendChild(anyOpt);
+        objectTypes.forEach(t => {
+            const opt = document.createElement('option');
+            opt.value = t;
+            opt.textContent = t;
+            select.appendChild(opt);
+        });
+    }
+
+    // Функция поиска
+    function performSearch() {
+        const type = document.getElementById('searchType').value;
+        const name = document.getElementById('searchName').value.trim().toLowerCase();
+        const attr = document.getElementById('searchAttr').value.trim().toLowerCase();
+        searchResults = objects.filter(obj => {
+            let ok = true;
+            if (type && obj.type !== type) ok = false;
+            if (name && !obj.name.toLowerCase().includes(name)) ok = false;
+            if (attr) {
+                const attrStr = Object.keys(obj.attrs).map(k => k + '=' + obj.attrs[k]).join(', ').toLowerCase();
+                if (!attrStr.includes(attr)) ok = false;
+            }
+            return ok;
+        });
+        document.getElementById('resultsSection').style.display = 'block';
+        renderResults();
+    }
+
+    // Отображение результатов
+    function renderResults() {
+        const container = document.getElementById('resultsContainer');
+        container.innerHTML = '';
+        if (!searchResults.length) {
+            container.textContent = 'Ничего не найдено.';
+            return;
+        }
+        const view = document.querySelector('input[name="viewMode"]:checked').value;
+        if (view === 'table') {
+            const table = document.createElement('table');
+            const thead = document.createElement('thead');
+            thead.innerHTML = '<tr><th>Тип</th><th>Название</th><th>Атрибуты</th><th>Полнота</th><th>Действия</th></tr>';
+            table.appendChild(thead);
+            const tbody = document.createElement('tbody');
+            searchResults.forEach(obj => {
+                const tr = document.createElement('tr');
+                const completeness = calculateCompleteness(obj);
+                tr.innerHTML = `<td>${obj.type}</td><td>${obj.name}</td><td>${formatAttributes(obj.attrs)}</td><td>${completeness}%</td>`;
+                const td = document.createElement('td');
+                const rptBtn = document.createElement('button');
+                rptBtn.textContent = 'Отчёт';
+                rptBtn.className = 'btn';
+                rptBtn.onclick = () => generateReportForObject(obj);
+                td.appendChild(rptBtn);
+                tr.appendChild(td);
+                tbody.appendChild(tr);
+            });
+            table.appendChild(tbody);
+            container.appendChild(table);
+        } else {
+            // cards
+            searchResults.forEach(obj => {
+                const card = document.createElement('div');
+                card.className = 'card';
+                const completeness = calculateCompleteness(obj);
+                card.innerHTML = `<strong>${obj.name}</strong> (${obj.type})<br>Атрибуты: ${formatAttributes(obj.attrs)}<br>Полнота: ${completeness}%`;
+                const btn = document.createElement('button');
+                btn.textContent = 'Отчёт';
+                btn.className = 'btn';
+                btn.style.marginTop = '10px';
+                btn.onclick = () => generateReportForObject(obj);
+                card.appendChild(btn);
+                container.appendChild(card);
+            });
+        }
+    }
+
+    function formatAttributes(attrs) {
+        return Object.keys(attrs).map(k => k + '=' + attrs[k]).join(', ');
+    }
+
+    // Простейший расчёт полноты: сколько из 2 обязательных атрибутов есть
+    function calculateCompleteness(obj) {
+        const required = ['адрес','статус'];
+        let count = 0;
+        required.forEach(k => { if (obj.attrs && obj.attrs[k]) count++; });
+        return ((count / required.length) * 100).toFixed(0);
+    }
+
+    // Отчёты: генерация шаблона и отображение
+    function saveReportTemplate() {
+        const name = document.getElementById('templateName').value.trim();
+        if (!name) { alert('Введите название шаблона'); return; }
+        const template = {
+            name,
+            fields: {
+                type: document.getElementById('fieldType').checked,
+                name: document.getElementById('fieldName').checked,
+                attrs: document.getElementById('fieldAttrs').checked,
+                completeness: document.getElementById('fieldCompleteness').checked
+            }
+        };
+        reportTemplates.push(template);
+        localStorage.setItem('sigmaReportTemplates', JSON.stringify(reportTemplates));
+        document.getElementById('templateName').value = '';
+        updateTemplatesTable();
+    }
+
+    function updateTemplatesTable() {
+        const tbody = document.querySelector('#reportTemplatesTable tbody');
+        tbody.innerHTML = '';
+        reportTemplates.forEach((tpl, idx) => {
+            const tr = document.createElement('tr');
+            const fields = [];
+            if (tpl.fields.type) fields.push('Тип');
+            if (tpl.fields.name) fields.push('Название');
+            if (tpl.fields.attrs) fields.push('Атрибуты');
+            if (tpl.fields.completeness) fields.push('Полнота');
+            tr.innerHTML = `<td>${tpl.name}</td><td>${fields.join(', ')}</td>`;
+            const td = document.createElement('td');
+            const applyBtn = document.createElement('button');
+            applyBtn.textContent = 'Применить';
+            applyBtn.className = 'btn';
+            applyBtn.onclick = () => { selectedTemplate = tpl; alert('Шаблон '+tpl.name+' выбран. Затем нажмите «Отчёт» у нужного объекта.'); };
+            const delBtn = document.createElement('button');
+            delBtn.textContent = 'Удалить';
+            delBtn.className = 'btn';
+            delBtn.style.marginLeft = '5px';
+            delBtn.onclick = () => { if(confirm('Удалить шаблон?')) { reportTemplates.splice(idx,1); localStorage.setItem('sigmaReportTemplates', JSON.stringify(reportTemplates)); updateTemplatesTable(); } };
+            td.appendChild(applyBtn);
+            td.appendChild(delBtn);
+            tr.appendChild(td);
+            tbody.appendChild(tr);
+        });
+    }
+
+    // Выбранный шаблон для отчётов (по умолчанию первый если есть)
+    let selectedTemplate = reportTemplates[0] || null;
+    updateTemplatesTable();
+
+    function generateReportForObject(obj) {
+        if (!selectedTemplate) { alert('Выберите шаблон отчёта'); return; }
+        // Составить отчёт согласно выбранным полям
+        let report = 'Отчёт: ' + selectedTemplate.name + '\n';
+        if (selectedTemplate.fields.type) report += 'Тип: ' + obj.type + '\n';
+        if (selectedTemplate.fields.name) report += 'Название: ' + obj.name + '\n';
+        if (selectedTemplate.fields.attrs) report += 'Атрибуты: ' + formatAttributes(obj.attrs) + '\n';
+        if (selectedTemplate.fields.completeness) report += 'Полнота: ' + calculateCompleteness(obj) + '%\n';
+        // Показать отчёт в новом окне (можно скачать как файл)
+        const w = window.open('', '_blank');
+        w.document.write('<pre>' + report + '</pre>');
+    }
+
+    // Проверка авторизации и заполнение верхней панели
+    document.addEventListener('DOMContentLoaded', () => {
+        const userStr = localStorage.getItem('sigmaUser');
+        if (!userStr) {
+            window.location.href = 'index.html';
+            return;
+        }
+        try {
+            const user = JSON.parse(userStr);
+            const env = user.env || 'development';
+            const envLabel = env === 'development' ? 'Среда разработки' : 'Среда исполнения';
+            const bar = document.getElementById('topBar');
+            bar.innerHTML = 'Пользователь: ' + user.name + ' (' + user.org + '), ' + envLabel;
+            const homeBtn = document.createElement('button');
+            homeBtn.textContent = 'На главную';
+            homeBtn.className = 'top-btn home';
+            homeBtn.onclick = () => { window.location.href = 'sigma_mvp_interface.html'; };
+            const logoutBtn = document.createElement('button');
+            logoutBtn.textContent = 'Выйти';
+            logoutBtn.className = 'top-btn logout';
+            logoutBtn.onclick = () => {
+                localStorage.removeItem('sigmaUser');
+                window.location.href = 'index.html';
+            };
+            bar.appendChild(homeBtn);
+            bar.appendChild(logoutBtn);
+        } catch (e) {
+            console.error(e);
+        }
+        // Заполнить список типов для поиска
+        loadObjectTypes();
+        populateSearchType();
+    });
+</script>
+</body>
+</html>

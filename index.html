@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Вход – Фреймворк «Сигма»</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            background: #f7f7f7;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+        }
+        .login-container {
+            background: #fff;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+            width: 90%;
+            max-width: 400px;
+        }
+        h1 {
+            margin-top: 0;
+            font-size: 24px;
+            text-align: center;
+            color: #2e7d32;
+        }
+        p {
+            font-size: 14px;
+            color: #555;
+            margin-bottom: 20px;
+        }
+        label {
+            display: block;
+            margin-top: 10px;
+            font-weight: bold;
+        }
+        input[type="text"], input[type="password"] {
+            width: 100%;
+            padding: 8px;
+            margin-top: 5px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+        }
+        .btn {
+            width: 100%;
+            padding: 10px;
+            margin-top: 20px;
+            border: none;
+            border-radius: 4px;
+            background: #2e7d32;
+            color: #fff;
+            font-size: 16px;
+            cursor: pointer;
+        }
+        .error {
+            color: red;
+            font-size: 12px;
+            margin-top: 10px;
+        }
+
+        /* Стили для схематичного логотипа НГУ */
+        .logo {
+            text-align: center;
+            margin-bottom: 15px;
+        }
+        .logo-n {
+            font-size: 36px;
+            font-weight: bold;
+            color: #2e7d32;
+        }
+        .logo-star {
+            font-size: 28px;
+            font-weight: bold;
+            color: #66bb6a;
+            margin-left: 2px;
+        }
+        .logo-text {
+            font-size: 14px;
+            font-weight: bold;
+            color: #333;
+            line-height: 1.2;
+            margin-top: 4px;
+        }
+        .logo-tagline {
+            font-size: 12px;
+            font-weight: bold;
+            color: #333;
+            margin-top: 4px;
+            /* Приводим текст тега к верхнему регистру */
+            text-transform: uppercase;
+        }
+        .logo-tagline .logo-star {
+            font-size: 14px;
+            margin-right: 2px;
+        }
+    </style>
+</head>
+<body>
+<div class="login-container">
+    <!-- Схематичный логотип НГУ: символ N, звёздочка и текст -->
+    <div class="logo">
+        <div>
+            <span class="logo-n">N</span><span class="logo-star">*</span>
+        </div>
+        <div class="logo-text">Новосибирский<br>государственный университет</div>
+        <div class="logo-tagline"><span class="logo-star">*</span>НАСТОЯЩАЯ НАУКА</div>
+    </div>
+    <!-- Приветствие и краткое описание платформы -->
+    <h1>Добро пожаловать в Центр&nbsp;Искусственного&nbsp;Интеллекта&nbsp</h1>
+    <p>
+        Представляем вашему вниманию <strong>фреймворк «Сигма»</strong> — цифровую платформу для создания и исполнения
+        цифровых двойников городской инфраструктуры и субъектов управления. Платформа объединяет
+        <strong>среду разработки</strong> (импорт данных, проектирование объектов, d0sl‑правила, интеграции) и
+        <strong>среду исполнения</strong> (управление задачами, инцидентами, панелями, отчётами). Чтобы продолжить, авторизуйтесь.
+    </p>
+    <p style="font-size:13px; color:#555;">Если вы хотите заранее ознакомиться с возможностями платформы, откройте
+        <a href="user_manual.html" target="_blank">Инструкцию пользователя</a>.</p>
+    <form id="loginForm">
+        <label for="nameInput">Имя</label>
+        <input type="text" id="nameInput" placeholder="Ваше имя">
+        <label for="orgInput">Организация</label>
+        <input type="text" id="orgInput" placeholder="Название организации">
+        <label for="envSelect">Выберите режим</label>
+        <select id="envSelect">
+            <option value="">— выберите среду —</option>
+            <option value="development">Среда разработки</option>
+            <option value="execution">Среда исполнения</option>
+        </select>
+        <label for="passInput">Пароль</label>
+        <!-- В демонстрационной версии пароль свободный, поэтому добавляем соответствующую подсказку -->
+        <input type="password" id="passInput" placeholder="Введите любые символы (демо‑версия)">
+        <button type="submit" class="btn">Войти</button>
+        <div id="errorMsg" class="error" style="display:none;"></div>
+    </form>
+</div>
+
+<script>
+    document.getElementById('loginForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        const name = document.getElementById('nameInput').value.trim();
+        const org = document.getElementById('orgInput').value.trim();
+        const env = document.getElementById('envSelect').value;
+        const pass = document.getElementById('passInput').value.trim();
+        const errorDiv = document.getElementById('errorMsg');
+        errorDiv.style.display = 'none';
+        if (!name || !org || !env || !pass) {
+            errorDiv.textContent = 'Пожалуйста, заполните все поля и выберите режим.';
+            errorDiv.style.display = 'block';
+            return;
+        }
+        // Сохраняем данные пользователя и выбранную среду
+        localStorage.setItem('sigmaUser', JSON.stringify({ name, org, env }));
+        // Перенаправляем на основную страницу
+        window.location.href = 'sigma_mvp_interface.html';
+    });
+</script>
+</body>
+</html>

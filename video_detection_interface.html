@@ -1,0 +1,778 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Интерфейс видеодетекции</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: #f7f7f7;
+            color: #333;
+        }
+        header {
+            background-color: #2e7d32;
+            color: #fff;
+            padding: 20px;
+            text-align: center;
+        }
+        h1 {
+            margin: 0;
+            font-size: 26px;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        .section {
+            background: #fff;
+            padding: 20px;
+            margin-bottom: 20px;
+            border-radius: 4px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .section h2 {
+            margin-top: 0;
+        }
+        label {
+            font-weight: bold;
+            display: block;
+            margin-top: 10px;
+        }
+        input[type="text"], input[type="number"], textarea, select {
+            width: 100%;
+            padding: 8px;
+            margin-top: 5px;
+            box-sizing: border-box;
+        }
+        textarea {
+            resize: vertical;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+        th, td {
+            border: 1px solid #ddd;
+            padding: 8px;
+            text-align: left;
+        }
+        th {
+            background-color: #f2f2f2;
+        }
+        button {
+            background-color: #2e7d32;
+            color: #fff;
+            padding: 8px 12px;
+            border: none;
+            border-radius: 4px;
+            margin-top: 10px;
+            cursor: pointer;
+        }
+        button:hover {
+            background-color: #27672b;
+        }
+        /* Кнопки верхней панели, как на других страницах */
+        .top-btn {
+            padding: 6px 10px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+            margin-left: 8px;
+        }
+        .top-btn.home { background-color: #0277bd; color: #fff; }
+        .top-btn.logout { background-color: #c62828; color: #fff; }
+
+        /* Элементы библиотеки детекторов располагаются в строку */
+        #libraryList > div {
+            display: flex;
+            align-items: center;
+            margin-bottom: 5px;
+        }
+        /* Выровнять подписи в библиотеке детекторов по одной строке с чекбоксом */
+        #libraryList label {
+            display: inline-block;
+            margin-left: 5px;
+        }
+        .status-indicator {
+            width: 15px;
+            height: 15px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+        .status-ready { background-color: #4caf50; }
+        .status-active { background-color: #2196f3; }
+        .status-error { background-color: #f44336; }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>Интерфейс видеодетекции</h1>
+        <!-- Верхняя панель пользователя и навигации будет заполнена скриптом -->
+        <div id="topBar" style="margin-top:10px;"></div>
+    </header>
+    <div class="container">
+
+        <!-- Секция управления детекторами -->
+        <div class="section">
+            <h2>Управление детекторами</h2>
+            <p>Список доступных детекторов и возможность добавлять новые.</p>
+            <table id="detectorsTable">
+                <thead>
+                    <tr>
+                        <th>Название</th>
+                        <th>Тип</th>
+                        <th>Описание</th>
+                        <th>Статус</th>
+                        <th>Действия</th>
+                    </tr>
+                </thead>
+                <tbody id="detectorsBody"></tbody>
+            </table>
+            <!-- Блок выбора стандартных детекторов из библиотеки -->
+            <h3>Библиотека детекторов</h3>
+            <p>Выберите один или несколько типов детекторов из списка ниже, чтобы быстро добавить их в систему. Название будет совпадать с типом, а описание — со сценарием реагирования.</p>
+            <div id="libraryList" style="max-height:200px; overflow-y:auto; border:1px solid #ddd; padding:10px;">
+                <!-- Динамически заполняемые элементы библиотеки -->
+            </div>
+            <button id="addFromLibraryBtn" style="margin-top:10px;">Добавить выбранные</button>
+            <hr style="margin-top:30px;">
+            <!-- Форма ручного добавления детектора -->
+            <h3 id="detectorFormTitle">Добавить детектор вручную</h3>
+            <input type="hidden" id="detectorIndex" value="">
+            <label for="detectorName">Название</label>
+            <input type="text" id="detectorName" placeholder="Введите название детектора">
+            <label for="detectorType">Тип</label>
+            <select id="detectorType"></select>
+            <label for="detectorDesc">Описание</label>
+            <textarea id="detectorDesc" rows="3" placeholder="Краткое описание"></textarea>
+            <label for="detectorParams">Дополнительные параметры (ключ=значение, через запятую)</label>
+            <input type="text" id="detectorParams" placeholder="например, порог=0.7, зона интереса=центр">
+            <button id="saveDetectorBtn">Сохранить детектор</button>
+            <button id="clearDetectorBtn" style="background-color:#757575;">Очистить форму</button>
+        </div>
+
+        <!-- Секция запуска анализа -->
+        <div class="section">
+            <h2>Запуск анализа</h2>
+            <p>Выберите детектор, источник видеопотока и параметры анализа.</p>
+            <label for="selectRunDetector">Детектор</label>
+            <select id="selectRunDetector"></select>
+            <label for="videoStream">Источник видео / RTSP</label>
+            <input type="text" id="videoStream" placeholder="Например, rtsp://... или название камеры">
+            <label for="analysisParams">Параметры анализа (ключ=значение)</label>
+            <input type="text" id="analysisParams" placeholder="например, зона интереса=перекресток">
+            <button id="startAnalysisBtn">Запустить анализ</button>
+            <button id="stopAnalysisBtn" style="background-color:#d32f2f;">Остановить анализ</button>
+            <p id="analysisStatus">Статус: остановлен</p>
+        </div>
+
+        <!-- Секция журнал событий -->
+        <div class="section">
+            <h2>Журнал событий</h2>
+            <p>Здесь отображаются события, обнаруженные детекторами.</p>
+            <label for="filterDetector">Фильтр по детектору</label>
+            <select id="filterDetector">
+                <option value="all">Все</option>
+            </select>
+            <table id="eventsTable">
+                <thead>
+                    <tr>
+                        <th>Время</th>
+                        <th>Детектор</th>
+                        <th>Описание</th>
+                        <th>Статус</th>
+                        <th>Действия</th>
+                    </tr>
+                </thead>
+                <tbody id="eventsBody"></tbody>
+            </table>
+        </div>
+
+        <!-- Секция сценариев реагирования -->
+        <div class="section">
+            <h2>Сценарии реагирования</h2>
+            <p>Список активных детекторов и выбор типа реагирования. Для каждого детектора оператор может
+                выбрать ручное управление или автоматическое реагирование по регламенту d0sl.</p>
+            <table id="scenarioTable">
+                <thead>
+                    <tr>
+                        <th>Детектор</th>
+                        <th>Тип реагирования</th>
+                        <th>Регламент d0sl</th>
+                        <th>Код d0sl</th>
+                    </tr>
+                </thead>
+                <tbody id="scenarioBody">
+                    <!-- Динамически заполняемые строки -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <script>
+    // Определения типов детекторов (объединяем дорожные и медиа)
+    const detectorTypes = [
+        { key: 'vehicle_make', name: 'Марки/модели/цвет ТС' },
+        { key: 'accident', name: 'ДТП на перекрестке' },
+        { key: 'cargo', name: 'Выпавший груз' },
+        { key: 'stoppage', name: 'Остановка в полосе' },
+        { key: 'pedestrian', name: 'Пешеход' },
+        { key: 'seatbelt_phone', name: 'Не пристегнутый ремень / разговор' },
+        { key: 'face', name: 'Лицо человека' },
+        { key: 'silhouette', name: 'Силуэт человека' },
+        { key: 'lying_person', name: 'Лежащий человек' },
+        { key: 'vehicle_type', name: 'Тип ТС' },
+        { key: 'smoke_fire', name: 'Дым/огонь' },
+        { key: 'weapon', name: 'Оружие' },
+        { key: 'motion', name: 'Движение' },
+        { key: 'acceleration', name: 'Резкое ускорение' },
+        { key: 'aggressive', name: 'Агрессивное поведение' },
+        { key: 'license_plate', name: 'Регистрационный знак' }
+    ];
+
+    // Сценарии реагирования по типам детекторов
+    const detectorScenarios = {
+        vehicle_make: 'Система определила марку/модель и цвет автомобиля. Оператор проверяет данные и классифицирует событие.',
+        accident: 'Обнаружено ДТП. Оператор уведомляет экстренные службы и контролирует локализацию движения.',
+        cargo: 'Обнаружен крупный неподвижный объект на дороге. Оператор проверяет камеру и принимает меры по устранению.',
+        stoppage: 'Транспортное средство стоит в полосе движения. Оператор связывается с водителем или дорожными службами.',
+        pedestrian: 'Пешеход в зоне движения транспорта. Оператор предупреждает водителей и обеспечивает безопасность.',
+        seatbelt_phone: 'Нарушение правил: ремень не пристёгнут, разговор по телефону. Оператор фиксирует событие для дальнейшего рассмотрения.',
+        face: 'Зафиксировано лицо. Оператор проверяет права доступа или уведомляет службу безопасности.',
+        silhouette: 'Обнаружен силуэт человека. Оператор оценивает контекст (толпа, одиночные лица) и реагирует.',
+        lying_person: 'Обнаружен лежащий человек. Оператор вызывает медицинскую помощь и охрану.',
+        vehicle_type: 'Система определила тип транспортного средства. Оператор проверяет соответствие правилам движения.',
+        smoke_fire: 'Обнаружен дым или огонь. Оператор вызывает пожарную службу.',
+        weapon: 'Обнаружено оружие. Оператор сообщает охране или полиции.',
+        motion: 'Обнаружено движение. Оператор анализирует направление и интенсивность.',
+        acceleration: 'Обнаружено резкое ускорение. Оператор проверяет возможные угрозы.',
+        aggressive: 'Зафиксировано агрессивное поведение. Оператор обращает внимание службы безопасности.',
+        license_plate: 'Распознан регистрационный знак. Оператор проверяет информацию о транспортном средстве.'
+    };
+
+    // d0sl‑регламенты для реагирования на события детекторов. Оператор может использовать эти
+    // регламенты в рамках фреймворка «Сигма» для автоматизации действий при поступлении событий
+    // от видеодетекторов. Для каждого поддерживаемого типа указан пример кода d0sl.
+    const detectorRegulations = {
+        accident: `model AccidentResponse def\n  use EmergencyDSL from smartcity.emergency\n  def respond() means\n    check all\n      alert("ДТП обнаружено")\n      EmergencyDSL.notify_service("Пожарная служба")\n      EmergencyDSL.notify_service("Скорая помощь")\n    end\n  end def\nend AccidentResponse`,
+        lying_person: `model LyingPersonResponse def\n  use MedicalDSL from smartcity.medical\n  def respond() means\n    check all\n      alert("Лежащий человек обнаружен")\n      MedicalDSL.call_ambulance()\n    end\n  end def\nend LyingPersonResponse`,
+        smoke_fire: `model FireResponse def\n  use FireServiceDSL from smartcity.fire\n  def respond() means\n    check all\n      alert("Дым или огонь обнаружен")\n      FireServiceDSL.dispatch_firefighters()\n    end\n  end def\nend FireResponse`,
+        weapon: `model WeaponResponse def\n  use SecurityDSL from smartcity.security\n  def respond() means\n    check all\n      alert("Обнаружено оружие")\n      SecurityDSL.notify_police()\n    end\n  end def\nend WeaponResponse`,
+        aggressive: `model AggressiveBehaviorResponse def\n  use SecurityDSL from smartcity.security\n  def respond() means\n    check all\n      alert("Обнаружено агрессивное поведение")\n      SecurityDSL.dispatch_security()\n    end\n  end def\nend AggressiveBehaviorResponse`
+    };
+
+    let detectors = [];
+    let events = [];
+    let editingDetectorIndex = null;
+    let analysisInterval = null;
+
+    // Объект для хранения выбранного типа реагирования и регламента для каждого детектора.
+    // Ключ – тип детектора (dt.key), значение – объект { type: 'manual' | 'auto', regKey: '...' }
+    let detectorActions = {};
+
+    // Человеко‑читаемые названия d0sl‑моделей (регламентов) по ключам detectorRegulations
+    const regulationNames = {
+        accident: 'AccidentResponse',
+        lying_person: 'LyingPersonResponse',
+        smoke_fire: 'FireResponse',
+        weapon: 'WeaponResponse',
+        aggressive: 'AggressiveBehaviorResponse'
+    };
+
+    // Заполнить список библиотеки для добавления стандартных детекторов
+    function populateLibraryList() {
+        const libDiv = document.getElementById('libraryList');
+        if (!libDiv) return;
+        libDiv.innerHTML = '';
+        detectorTypes.forEach(dt => {
+            const wrapper = document.createElement('div');
+            const checkbox = document.createElement('input');
+            checkbox.type = 'checkbox';
+            checkbox.id = 'lib_' + dt.key;
+            checkbox.value = dt.key;
+            // Используем span вместо label, чтобы текст находился на одной строке с чекбоксом
+            const label = document.createElement('span');
+            label.style.marginLeft = '5px';
+            label.textContent = dt.name;
+            wrapper.appendChild(checkbox);
+            wrapper.appendChild(label);
+            libDiv.appendChild(wrapper);
+        });
+    }
+
+    // Добавить выбранные детекторы из библиотеки
+    function addSelectedFromLibrary() {
+        const libDiv = document.getElementById('libraryList');
+        if (!libDiv) return;
+        const checkboxes = libDiv.querySelectorAll('input[type="checkbox"]');
+        let added = 0;
+        checkboxes.forEach(cb => {
+            if (cb.checked) {
+                const dtKey = cb.value;
+                // Проверить, не существует ли уже детектор с таким типом
+                const exists = detectors.some(d => d.type === dtKey);
+                if (!exists) {
+                    const typeObj = detectorTypes.find(t => t.key === dtKey);
+                    const scenario = detectorScenarios[dtKey] || '';
+                    const name = typeObj ? typeObj.name : dtKey;
+                    const detObj = {
+                        name: name,
+                        type: dtKey,
+                        description: scenario,
+                        params: '',
+                        status: 'status-ready',
+                        statusLabel: 'готов'
+                    };
+                    detectors.push(detObj);
+                    added++;
+                }
+            }
+        });
+        if (added > 0) {
+            saveDetectorsToStorage();
+            renderDetectors();
+            populateRunDetectorSelect();
+            populateFilterSelect();
+            // Снять отметки после добавления
+            checkboxes.forEach(cb => { cb.checked = false; });
+        } else {
+            alert('Выберите детекторы для добавления или убедитесь, что выбранные ещё не добавлены.');
+        }
+    }
+
+    function populateTopBar() {
+        // Получить информацию о пользователе из localStorage
+        const user = JSON.parse(localStorage.getItem('sigmaUser') || '{}');
+        if (!user || !user.name) {
+            window.location.href = 'index.html';
+            return;
+        }
+        const org = user.org || user.organization || '';
+        // Определить, как отображается среда (development / execution)
+        let envLabel = '';
+        if (user.env === 'execution') {
+            envLabel = 'Среда исполнения';
+        } else if (user.env === 'development') {
+            envLabel = 'Среда разработки';
+        } else {
+            envLabel = user.env || '';
+        }
+        // Если есть элемент topBar, заполняем его полностью, как на других страницах
+        const topBarEl = document.getElementById('topBar');
+        if (topBarEl) {
+            topBarEl.innerHTML = `<span>Пользователь: ${user.name} (${org}) – ${envLabel}</span>` +
+                `<button class="top-btn home" onclick="goHome()">На главную</button>` +
+                `<button class="top-btn logout" onclick="logout()">Выйти</button>`;
+        }
+        // Старые элементы userInfo/homeBtn/logoutBtn остаются на случай обратной совместимости
+        const userInfoEl = document.getElementById('userInfo');
+        if (userInfoEl) {
+            userInfoEl.textContent = `Пользователь: ${user.name} (${org}), ${envLabel}`;
+        }
+        const homeBtn = document.getElementById('homeBtn');
+        if (homeBtn) homeBtn.onclick = () => goHome();
+        const logoutBtn = document.getElementById('logoutBtn');
+        if (logoutBtn) logoutBtn.onclick = () => logout();
+    }
+
+    function goHome() {
+        window.location.href = 'sigma_mvp_interface.html';
+    }
+
+    function logout() {
+        localStorage.removeItem('sigmaUser');
+        window.location.href = 'index.html';
+    }
+
+    function loadDetectors() {
+        const stored = localStorage.getItem('videoDetectors');
+        detectors = stored ? JSON.parse(stored) : [];
+        renderDetectors();
+        populateRunDetectorSelect();
+        populateFilterSelect();
+    }
+
+    function saveDetectorsToStorage() {
+        localStorage.setItem('videoDetectors', JSON.stringify(detectors));
+    }
+
+    function renderDetectors() {
+        const tbody = document.getElementById('detectorsBody');
+        tbody.innerHTML = '';
+        detectors.forEach((det, index) => {
+            const tr = document.createElement('tr');
+            const tdName = document.createElement('td');
+            tdName.textContent = det.name;
+            tr.appendChild(tdName);
+            const tdType = document.createElement('td');
+            const typeObj = detectorTypes.find(t => t.key === det.type);
+            tdType.textContent = typeObj ? typeObj.name : det.type;
+            tr.appendChild(tdType);
+            const tdDesc = document.createElement('td');
+            tdDesc.textContent = det.description;
+            tr.appendChild(tdDesc);
+            const tdStatus = document.createElement('td');
+            const indicator = document.createElement('span');
+            indicator.className = 'status-indicator ' + (det.status || 'status-ready');
+            tdStatus.appendChild(indicator);
+            tdStatus.appendChild(document.createTextNode(' ' + (det.statusLabel || 'готов')));
+            tr.appendChild(tdStatus);
+            const tdActions = document.createElement('td');
+            const editBtn = document.createElement('button');
+            editBtn.textContent = 'Редактировать';
+            editBtn.onclick = () => editDetector(index);
+            tdActions.appendChild(editBtn);
+            const delBtn = document.createElement('button');
+            delBtn.textContent = 'Удалить';
+            delBtn.style.marginLeft = '5px';
+            delBtn.style.backgroundColor = '#d32f2f';
+            delBtn.onclick = () => deleteDetector(index);
+            tdActions.appendChild(delBtn);
+            tr.appendChild(tdActions);
+            tbody.appendChild(tr);
+        });
+        // После отображения детекторов обновляем таблицу сценариев реагирования
+        renderScenarioTable();
+    }
+
+    function populateDetectorTypeSelect() {
+        const select = document.getElementById('detectorType');
+        select.innerHTML = '';
+        detectorTypes.forEach(dt => {
+            const opt = document.createElement('option');
+            opt.value = dt.key;
+            opt.textContent = dt.name;
+            select.appendChild(opt);
+        });
+    }
+
+    function populateRunDetectorSelect() {
+        const select = document.getElementById('selectRunDetector');
+        select.innerHTML = '';
+        detectors.forEach((det, index) => {
+            const opt = document.createElement('option');
+            opt.value = index;
+            opt.textContent = det.name;
+            select.appendChild(opt);
+        });
+    }
+
+    function populateFilterSelect() {
+        const select = document.getElementById('filterDetector');
+        // preserve first option (All)
+        select.innerHTML = '';
+        const allOpt = document.createElement('option');
+        allOpt.value = 'all';
+        allOpt.textContent = 'Все';
+        select.appendChild(allOpt);
+        detectors.forEach((det, index) => {
+            const opt = document.createElement('option');
+            opt.value = index;
+            opt.textContent = det.name;
+            select.appendChild(opt);
+        });
+    }
+
+    function saveDetector() {
+        const name = document.getElementById('detectorName').value.trim();
+        const type = document.getElementById('detectorType').value;
+        const desc = document.getElementById('detectorDesc').value.trim();
+        const params = document.getElementById('detectorParams').value.trim();
+        if (!name || !type) {
+            alert('Заполните название и тип детектора');
+            return;
+        }
+        const detObj = { name: name, type: type, description: desc, params: params, status: 'status-ready', statusLabel: 'готов' };
+        if (editingDetectorIndex !== null) {
+            detectors[editingDetectorIndex] = detObj;
+            editingDetectorIndex = null;
+            document.getElementById('detectorFormTitle').textContent = 'Добавить детектор';
+        } else {
+            detectors.push(detObj);
+        }
+        saveDetectorsToStorage();
+        clearDetectorForm();
+        renderDetectors();
+        populateRunDetectorSelect();
+        populateFilterSelect();
+    }
+
+    function clearDetectorForm() {
+        document.getElementById('detectorName').value = '';
+        document.getElementById('detectorType').selectedIndex = 0;
+        document.getElementById('detectorDesc').value = '';
+        document.getElementById('detectorParams').value = '';
+        editingDetectorIndex = null;
+        document.getElementById('detectorFormTitle').textContent = 'Добавить детектор';
+    }
+
+    function editDetector(index) {
+        const det = detectors[index];
+        document.getElementById('detectorName').value = det.name;
+        document.getElementById('detectorType').value = det.type;
+        document.getElementById('detectorDesc').value = det.description;
+        document.getElementById('detectorParams').value = det.params || '';
+        editingDetectorIndex = index;
+        document.getElementById('detectorFormTitle').textContent = 'Редактировать детектор';
+    }
+
+    function deleteDetector(index) {
+        if (!confirm('Удалить этот детектор?')) return;
+        detectors.splice(index, 1);
+        saveDetectorsToStorage();
+        renderDetectors();
+        populateRunDetectorSelect();
+        populateFilterSelect();
+        // Обновить таблицу сценариев после удаления детектора
+        renderScenarioTable();
+    }
+
+    function loadEvents() {
+        const stored = localStorage.getItem('videoEvents');
+        events = stored ? JSON.parse(stored) : [];
+        renderEvents();
+    }
+
+    function saveEventsToStorage() {
+        localStorage.setItem('videoEvents', JSON.stringify(events));
+    }
+
+    function renderEvents() {
+        const tbody = document.getElementById('eventsBody');
+        tbody.innerHTML = '';
+        const filter = document.getElementById('filterDetector').value;
+        events.forEach((ev, index) => {
+            if (filter !== 'all' && filter != ev.detIndex) return;
+            const tr = document.createElement('tr');
+            const tdTime = document.createElement('td');
+            tdTime.textContent = ev.time;
+            tr.appendChild(tdTime);
+            const tdDet = document.createElement('td');
+            tdDet.textContent = detectors[ev.detIndex] ? detectors[ev.detIndex].name : '—';
+            tr.appendChild(tdDet);
+            const tdDesc = document.createElement('td');
+            tdDesc.textContent = ev.description;
+            tr.appendChild(tdDesc);
+            const tdStatus = document.createElement('td');
+            tdStatus.textContent = ev.status;
+            tr.appendChild(tdStatus);
+            const tdActions = document.createElement('td');
+            if (ev.status === 'новое') {
+                const resolveBtn = document.createElement('button');
+                resolveBtn.textContent = 'Отметить решённым';
+                resolveBtn.onclick = () => markEventResolved(index);
+                tdActions.appendChild(resolveBtn);
+            } else {
+                tdActions.textContent = '—';
+            }
+            tr.appendChild(tdActions);
+            tbody.appendChild(tr);
+        });
+    }
+
+    // --------- Сценарии реагирования ---------
+    // Функция отображения таблицы сценариев реагирования для активных детекторов.
+    function renderScenarioTable() {
+        const tbody = document.getElementById('scenarioBody');
+        if (!tbody) return;
+        tbody.innerHTML = '';
+        detectors.forEach(det => {
+            const detType = det.type;
+            if (!detectorActions[detType]) {
+                detectorActions[detType] = { type: 'manual', regKey: '' };
+            }
+            const action = detectorActions[detType];
+            const tr = document.createElement('tr');
+            // Название детектора
+            const tdName = document.createElement('td');
+            tdName.textContent = det.name;
+            tr.appendChild(tdName);
+            // Выбор типа реагирования
+            const tdReact = document.createElement('td');
+            const reactSelect = document.createElement('select');
+            reactSelect.style.width = '100%';
+            const optManual = document.createElement('option');
+            optManual.value = 'manual';
+            optManual.textContent = 'Вручную оператором';
+            reactSelect.appendChild(optManual);
+            const optAuto = document.createElement('option');
+            optAuto.value = 'auto';
+            optAuto.textContent = 'Автоматически (d0sl)';
+            reactSelect.appendChild(optAuto);
+            reactSelect.value = action.type;
+            reactSelect.onchange = () => {
+                detectorActions[detType].type = reactSelect.value;
+                // если переключаемся на автоматический режим и не выбран регламент, установить первый доступный
+                if (reactSelect.value === 'auto' && !detectorActions[detType].regKey) {
+                    const availableKeys = Object.keys(regulationNames);
+                    detectorActions[detType].regKey = availableKeys.length > 0 ? availableKeys[0] : '';
+                }
+                renderScenarioTable();
+            };
+            tdReact.appendChild(reactSelect);
+            tr.appendChild(tdReact);
+            // Выбор регламента
+            const tdReg = document.createElement('td');
+            const regSelect = document.createElement('select');
+            regSelect.style.width = '100%';
+            // Заполнить выпадающий список доступными d0sl‑регламентами
+            Object.keys(regulationNames).forEach(key => {
+                const opt = document.createElement('option');
+                opt.value = key;
+                opt.textContent = regulationNames[key];
+                regSelect.appendChild(opt);
+            });
+            regSelect.value = action.regKey || '';
+            regSelect.onchange = () => {
+                detectorActions[detType].regKey = regSelect.value;
+                // Обновляем таблицу, чтобы отобразить код выбранного регламента
+                renderScenarioTable();
+            };
+            // Показать или скрыть регламент в зависимости от типа реакции
+            if (action.type === 'auto') {
+                regSelect.disabled = false;
+                regSelect.style.display = 'inline-block';
+            } else {
+                regSelect.disabled = true;
+                regSelect.style.display = 'none';
+            }
+            tdReg.appendChild(regSelect);
+            tr.appendChild(tdReg);
+            // Отображение кода выбранного регламента
+            const tdCode = document.createElement('td');
+            if (action.type === 'auto' && detectorActions[detType].regKey) {
+                const key = detectorActions[detType].regKey;
+                const code = detectorRegulations[key];
+                if (code) {
+                    const pre = document.createElement('pre');
+                    pre.style.background = '#f9f9f9';
+                    pre.style.padding = '8px';
+                    pre.style.border = '1px solid #eee';
+                    pre.style.whiteSpace = 'pre-wrap';
+                    pre.textContent = code;
+                    tdCode.appendChild(pre);
+                } else {
+                    tdCode.textContent = '—';
+                }
+            } else {
+                tdCode.textContent = '—';
+            }
+            tr.appendChild(tdCode);
+            tbody.appendChild(tr);
+        });
+    }
+
+    function addEvent(detIndex, description) {
+        const now = new Date();
+        const timeStr = now.toLocaleString('ru-RU');
+        events.push({ detIndex: detIndex, description: description, time: timeStr, status: 'новое' });
+        saveEventsToStorage();
+        renderEvents();
+    }
+
+    function markEventResolved(index) {
+        events[index].status = 'решено';
+        saveEventsToStorage();
+        renderEvents();
+    }
+
+    function startAnalysis() {
+        const detIdx = parseInt(document.getElementById('selectRunDetector').value);
+        if (isNaN(detIdx) || detIdx < 0) {
+            alert('Выберите детектор для анализа');
+            return;
+        }
+        const stream = document.getElementById('videoStream').value.trim();
+        if (!stream) {
+            alert('Укажите источник видеопотока');
+            return;
+        }
+        const params = document.getElementById('analysisParams').value.trim();
+        // Update status
+        detectors[detIdx].status = 'status-active';
+        detectors[detIdx].statusLabel = 'активен';
+        saveDetectorsToStorage();
+        renderDetectors();
+        populateRunDetectorSelect();
+        populateFilterSelect();
+        document.getElementById('analysisStatus').textContent = `Статус: анализ идёт (детектор ${detectors[detIdx].name})`;
+        // For demonstration, generate random events periodically
+        if (analysisInterval) clearInterval(analysisInterval);
+        analysisInterval = setInterval(() => {
+            // simulate event description based on type
+            const detType = detectors[detIdx].type;
+            const scenario = detectorScenarios[detType] || 'Событие обнаружено';
+            addEvent(detIdx, scenario);
+        }, 8000);
+    }
+
+    function stopAnalysis() {
+        if (analysisInterval) clearInterval(analysisInterval);
+        analysisInterval = null;
+        // reset all detectors to ready
+        detectors.forEach(d => {
+            d.status = 'status-ready';
+            d.statusLabel = 'готов';
+        });
+        saveDetectorsToStorage();
+        renderDetectors();
+        populateRunDetectorSelect();
+        populateFilterSelect();
+        document.getElementById('analysisStatus').textContent = 'Статус: остановлен';
+    }
+
+    function populateScenarioList() {
+        const ul = document.getElementById('scenarioList');
+        ul.innerHTML = '';
+        detectorTypes.forEach(dt => {
+            const li = document.createElement('li');
+            // Заголовок с названием типа детектора
+            const title = document.createElement('strong');
+            title.textContent = dt.name;
+            li.appendChild(title);
+            // Описание сценария реагирования
+            const desc = document.createElement('p');
+            desc.style.margin = '4px 0';
+            desc.textContent = detectorScenarios[dt.key] || '';
+            li.appendChild(desc);
+            // d0sl‑регламент, если существует
+            const code = detectorRegulations[dt.key];
+            if (code) {
+                const label = document.createElement('span');
+                label.innerHTML = '<em>Регламент (d0sl):</em>';
+                li.appendChild(label);
+                const pre = document.createElement('pre');
+                pre.style.background = '#f9f9f9';
+                pre.style.padding = '8px';
+                pre.style.border = '1px solid #eee';
+                pre.style.whiteSpace = 'pre-wrap';
+                pre.textContent = code;
+                li.appendChild(pre);
+            }
+            ul.appendChild(li);
+        });
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        populateTopBar();
+        populateDetectorTypeSelect();
+        loadDetectors();
+        loadEvents();
+        // Отображаем таблицу сценариев реагирования для активных детекторов
+        renderScenarioTable();
+        populateLibraryList();
+        document.getElementById('saveDetectorBtn').onclick = saveDetector;
+        document.getElementById('clearDetectorBtn').onclick = clearDetectorForm;
+        document.getElementById('startAnalysisBtn').onclick = startAnalysis;
+        document.getElementById('stopAnalysisBtn').onclick = stopAnalysis;
+        document.getElementById('filterDetector').onchange = renderEvents;
+        const addLibBtn = document.getElementById('addFromLibraryBtn');
+        if (addLibBtn) addLibBtn.onclick = addSelectedFromLibrary;
+    });
+    </script>
+</body>
+</html>
